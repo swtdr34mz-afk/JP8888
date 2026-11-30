@@ -13,6 +13,6 @@ The first JP8888: a synth in the spirit of the Roland JP-8080.
 - Effects: tone (bass, treble), the 13 multi-fx (super chorus, flanger, phasing, twisting, freeze phase, distortion),
   delay (panning and mono, synced or free).
 - 46 factory patches: leads, pads, basses, poly, arpeggios, effects.
-- Laid out like the JP-8080's front (envelopes, cutoff and resonance on faders) in teal, pink and cyan; the display with the VALUE dial, section zoom (click a section's name), the fader page
+- Laid out like the JP-8080's front (envelopes, cutoff and resonance on faders) in steel blue, black and orange, with the JP-8080's knobs (fluted skirt, pale grey cap, printed scales); the display with the VALUE dial, section zoom (click a section's name), the fader page
   (FADERS), MIDI learn with a right-click, CC 74 moves the cutoff around its knob, the window's size kept.
 - Windows (VST3), Mac (VST3, AU, app; with the installer) and Linux (VST3, LV2, app).
