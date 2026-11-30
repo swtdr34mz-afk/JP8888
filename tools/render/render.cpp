@@ -1,0 +1,42 @@
+/* SPDX-License-Identifier: MPL-2.0
+ * Copyright (C) 2026 swtdr34mz (JP8888) */
+/* The panel as a picture (for the README, the website, checking the look without a DAW):
+ *   jp_render out.png [patch] [scale] [page: panel, faders] [zoom: a section's name]                                   */
+#include "../../src/PluginEditor.h"
+#include <iostream>
+
+int main(int argc, char **argv)
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    juce::String out = argc > 1 ? argv[1] : "panel.png";
+    int preset = argc > 2 ? juce::String(argv[2]).getIntValue() : 1;
+    float scale = argc > 3 ? juce::String(argv[3]).getFloatValue() : 1.0f;
+    juce::String lay = argc > 4 ? juce::String(argv[4]) : juce::String("panel");
+    bool faders = lay == "faders";
+    juce::String zoom = argc > 5 ? juce::String(argv[5]) : juce::String();
+    {
+        JpProcessor proc;
+        proc.setCurrentProgram(preset);
+        proc.uiPalette.store(faders ? 1 : 0);
+        JpEditor ed(proc);
+        auto &shell = ed.getShell();
+        shell.setTransform({});
+        shell.panel.renderFaceNow(juce::jlimit(1.0f, 2.5f, std::ceil(scale * 2.0f) / 2.0f));
+        if (zoom.isNotEmpty()) {
+            auto secs = shell.panel.zoomSections();
+            auto area = shell.panel.sectionArea(zoom);
+            for (int i = 0; i < (int)secs.size(); i++)
+                if (secs[(size_t)i].area == area) shell.zoom.zoomTo(i);   /* (not on screen: at once) */
+        }
+        shell.panel.tick();
+        shell.palette.tick();
+        auto img = shell.createComponentSnapshot(shell.getLocalBounds(), true, scale);
+        juce::File f = juce::File::getCurrentWorkingDirectory().getChildFile(out);
+        f.deleteFile();
+        juce::FileOutputStream os(f);
+        juce::PNGImageFormat png;
+        if (!png.writeImageToStream(img, os)) { std::cerr << "could not write " << out << "\n"; return 1; }
+        std::cout << "wrote " << out << " (" << img.getWidth() << " x " << img.getHeight() << ")\n";
+    }
+    return 0;
+}
