@@ -32,8 +32,8 @@ VST3 for Windows, VST3 / AU / Standalone for the Mac (with an installer), VST3 /
 - **Regler:** ziehen (Shift: fein), Doppelklick: Grundwert, Mausrad. **Rechtsklick:** das Menü der DAW (MIDI Learn,
   Automation) – auf Reglern und Tasten. **CC 74** verschiebt den Cutoff um die Reglerstellung herum, ohne ihn
   festzuhalten. Mod-Rad (Vibrato), Pitchbend, Aftertouch (auf den Cutoff), Sustain.
-- **LCD:** zeigt den zuletzt bewegten Parameter mit Wert – bei CTRL 1 / 2 auch, was der Regler bei dieser Wellenform
-  tut. Klick aufs LCD: Patch-Liste; Mausrad: nächster Patch.
+- **Display:** zeigt den zuletzt bewegten Parameter mit Wert – bei CTRL 1 / 2 auch, was der Regler bei dieser Wellenform
+  tut. Klick aufs Display: Patch-Liste; Mausrad: nächster Patch.
 - **VALUE:** stellt den zuletzt bewegten Parameter in Schritten (z. B. die Tempo-Teilung von LFO / Delay), sonst den
   Patch. **dec / inc:** Patch zurück / vor, **write:** speichern (Dokumente/JP8888/Patches), **compare:**
   gespeicherte Fassung gegen die bearbeitete.

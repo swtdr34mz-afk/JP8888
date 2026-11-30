@@ -6,14 +6,15 @@
  * Right-click: the host's menu. The sections flow into as many rows as the width needs, each row spread to fill it. */
 #include "PluginEditor.h"
 #include "Art.h"
+#include "Theme.h"
 #include <cmath>
 
 using namespace jp_ui;
 using juce::Colour;
 
 namespace {
-/* the same blue lacquer as the panel, the same white print */
-const Colour C_COAT(0xff3b587d), C_INK(0xffeef2f6), C_LED(0xffff2a14), C_LCD(0xffb9d65a), C_LCDINK(0xff16210a), C_LINE(0xd8e8eef5);
+/* the panel's colours (Theme.h) */
+const Colour C_COAT = jp_theme::BODY, C_INK = jp_theme::PRINT, C_LED = jp_theme::LED;
 constexpr float FW = 70.0f, LW = 118.0f, SW = 160.0f;   /* a fader's column, an LED list's, a window's */
 constexpr float EAR = 78.0f, UTOP = 0.0f, HEADH = 150.0f, BOTTOM = 26.0f, SIDE = EAR + 10.0f;
 juce::uint32 hashOf(const juce::String &s, int x, int y) { return (juce::uint32)s.hashCode() * 2654435761u ^ (juce::uint32)(x * 73856093 ^ y * 19349663); }
@@ -96,17 +97,15 @@ void PSelect::paint(juce::Graphics &g)
     g.setColour(Colour(0x40fffff0)); g.drawLine(r.getX() + 3, r.getBottom() + 2.6f, r.getRight() - 3, r.getBottom() + 2.6f, 0.8f);
     g.setColour(Colour(0xff050507)); g.fillRoundedRectangle(r, 3.0f);
     auto in = r.reduced(3.0f);
-    juce::ColourGradient gl(C_LCD, in.getCentreX(), in.getCentreY(), C_LCD.darker(0.35f), in.getX(), in.getY(), true);
-    g.setGradientFill(gl); g.fillRoundedRectangle(in, 2.0f);
+    g.setColour(jp_theme::VFD_BG); g.fillRoundedRectangle(in, 2.0f);
     juce::String t = index() >= 0 ? jpValueText(index(), value()) : juce::String();
     g.setFont(Fonts::get().text(21.0f));
-    g.setColour(Colour(0x22000000)); g.drawFittedText(t, in.reduced(8, 0).toNearestInt().translated(1, 1), juce::Justification::centredLeft, 1, 0.7f);
-    g.setColour(C_LCDINK); g.drawFittedText(t, in.reduced(8, 0).toNearestInt(), juce::Justification::centredLeft, 1, 0.7f);
+    g.setColour(jp_theme::VFD_GLOW); g.drawFittedText(t, in.reduced(8, 0).toNearestInt().translated(0, 1), juce::Justification::centredLeft, 1, 0.7f);
+    g.setColour(jp_theme::WIN_TEXT); g.drawFittedText(t, in.reduced(8, 0).toNearestInt(), juce::Justification::centredLeft, 1, 0.7f);
     juce::Path p; float x = in.getRight() - 10, y = in.getCentreY();
     p.addTriangle(x - 4, y - 2, x + 4, y - 2, x, y + 3);
-    g.setColour(C_LCDINK.withAlpha(0.6f)); g.fillPath(p);
-    juce::ColourGradient refl(Colour(0x18ffffff), in.getX(), in.getY(), Colour(0x00ffffff), in.getX(), in.getCentreY(), false);
-    g.setGradientFill(refl); g.fillRoundedRectangle(in, 2.0f);
+    g.setColour(jp_theme::WIN_TEXT.withAlpha(0.6f)); g.fillPath(p);
+    jp_art::vfdGlass(g, in);
 }
 void PSelect::mouseDown(const juce::MouseEvent &e)
 {
@@ -200,7 +199,7 @@ void Palette::layout(float width, float height)
     }
     float y = head.getBottom() + 12.0f;
     const float rowH = (h - BOTTOM - y) / (float)rows.size();
-    const float fh = juce::jlimit(110.0f, 200.0f, rowH - 100.0f);
+    const float fh = juce::jlimit(110.0f, 270.0f, rowH - 100.0f);
     for (auto &row : rows) {
         float rowW = 0;
         for (auto i : row) rowW += secs[i].width();
@@ -277,57 +276,44 @@ void Palette::paint(juce::Graphics &g)
         /* the rack ears: slots, a screw in two of them */
         for (int side = 0; side < 2; side++) {
             float x = side ? w - EAR * 0.5f : EAR * 0.5f;
-            for (float yy : { 130.0f, 615.0f, 1100.0f }) jp_art::rackSlot(b, { x - 24, yy - 14, 48, 28 });
+            for (float yy : { 130.0f, 665.0f, 1200.0f }) jp_art::rackSlot(b, { x - 24, yy - 14, 48, 28 });
         }
         jp_art::rackScrew(b, { EAR * 0.5f - 6, 130.0f }, 11.0f, 0xA11u);
-        jp_art::rackScrew(b, { w - EAR * 0.5f + 5, 1100.0f }, 11.0f, 0xA12u);
-        jp_art::scratch(b, { w - 66, 1082 }, 0.4f, 22, 0.2f, 0.5f, 0x53u);
+        jp_art::rackScrew(b, { w - EAR * 0.5f + 5, 1200.0f }, 11.0f, 0xA12u);
+        jp_art::scratch(b, { w - 66, 1182 }, 0.4f, 22, 0.2f, 0.5f, 0x53u);
         /* years of use: the lacquer chipped at a few frame corners, a scratch here and there where a cap was pushed past */
         juce::Random rnd(0x5EEDu);
         for (size_t k = 0; k < bands.size(); k++) {
-            if (k % 3 == 1) {
-                const int cn = (int)((k / 3) % 4);
-                auto r = bands[k].r;
-                float cw = 16.0f + 10.0f * rnd.nextFloat(), chh = 12.0f + 8.0f * rnd.nextFloat();
-                juce::Rectangle<float> cr(cn & 1 ? r.getRight() - cw : r.getX(), cn & 2 ? r.getBottom() - chh : r.getY(), cw, chh);
-                jp_art::chip(b, cr, cn, (juce::uint32)(0xC10u + k));
-            }
             if (k % 4 == 2) jp_art::scratch(b, { bands[k].r.getX() + bands[k].r.getWidth() * (0.25f + 0.5f * rnd.nextFloat()), bands[k].r.getBottom() - 40.0f },
                                              -0.2f + 0.4f * rnd.nextFloat(), 18.0f + 30.0f * rnd.nextFloat(), 0.15f, 0.35f, (juce::uint32)(0x5C0u + k));
         }
         /* the sections: printed white lines, their names */
         for (auto &bd : bands) {
-            auto r = bd.r;
-            b.setColour(Colour(0x30000000)); b.drawRect(r.translated(0.6f, 0.9f), 2.2f);
-            b.setColour(C_LINE); b.drawRect(r, 2.2f);
+            auto r = bd.r.reduced(3.0f);
+            b.setColour(Colour(0x40000000)); b.fillRoundedRectangle(r.translated(0.8f, 1.4f), 9.0f);
+            b.setColour(jp_theme::BOX); b.fillRoundedRectangle(r, 9.0f);
+            b.setColour(jp_theme::BOX_EDGE); b.drawRoundedRectangle(r.reduced(0.6f), 9.0f, 1.0f);
             auto f = Fonts::get().heading(26.0f).withExtraKerningFactor(0.06f);
             b.setFont(f);
-            b.setColour(Colour(0x40000000)); b.drawSingleLineText(bd.title, (int)(r.getX() + 18.6f), (int)(r.getY() + 38.8f));
-            b.setColour(C_INK); b.drawSingleLineText(bd.title, (int)(r.getX() + 18), (int)(r.getY() + 38));
+            b.setColour(jp_theme::TITLE); b.drawSingleLineText(bd.title, (int)(r.getX() + 18), (int)(r.getY() + 36));
         }
         /* the head: the name left, the LCD's bezel, PANEL's name */
         {
             auto r = head;
-            b.setColour(C_LINE); b.drawRect(r, 2.2f);
-            auto hf = Fonts::get().heading(44.0f).withExtraKerningFactor(0.08f);
+            auto hf = Fonts::get().heading(58.0f).withExtraKerningFactor(0.04f);
             b.setFont(hf);
-            b.setColour(Colour(0x40000000)); b.drawSingleLineText("JP8888", (int)(r.getX() + 30.6f), (int)(r.getCentreY() + 8.8f));
-            b.setColour(C_INK); b.drawSingleLineText("JP8888", (int)(r.getX() + 30), (int)(r.getCentreY() + 8));
+            b.setColour(Colour(0x50000000)); b.drawSingleLineText("JP8888", (int)(r.getX() + 14.6f), (int)(r.getCentreY() + 14.8f));
+            b.setColour(jp_theme::BRAND); b.drawSingleLineText("JP8888", (int)(r.getX() + 14), (int)(r.getCentreY() + 14));
             auto pf = Fonts::get().print(19.0f);
             b.setFont(pf);
             b.setColour(C_INK.withAlpha(0.85f));
-            b.drawSingleLineText("fader page", (int)(r.getX() + 32), (int)(r.getCentreY() + 40));
+            b.drawSingleLineText("fader page", (int)(r.getX() + 300), (int)(r.getCentreY() + 10));
             auto vb = vfd.getBounds().toFloat();
             jp_art::recess(b, vb.expanded(13.0f, 12.0f), 6.0f, 5.0f);
             b.setColour(Colour(0xff06080b)); b.fillRoundedRectangle(vb.expanded(9.0f, 8.0f), 4.0f);
             auto c = back.getBounds().toFloat().getCentre();
             float tw = juce::GlyphArrangement::getStringWidth(pf, back.name);
             b.setColour(C_INK); b.drawSingleLineText(back.name, (int)std::lround(c.x - tw * 0.5f), (int)std::lround(c.y + Button::KEY_DY + Button::KH * 0.5f + 30.0f));
-        }
-        if (!bands.empty()) {
-            auto all = bands.front().r;
-            for (auto &bd : bands) all = all.getUnion(bd.r);
-            b.setColour(C_LINE); b.drawRect(all, 3.0f);
         }
         /* each fader's slot: cut into the lacquer, its scale printed beside it, rubbed thin where the thumbs go */
         for (size_t k = 0; k < slots.size(); k++) {
@@ -349,6 +335,7 @@ void Palette::paint(juce::Graphics &g)
             }
             b.setColour(Colour(0x24301e08));
             b.fillEllipse(s.getCentreX() - 4.0f, s.getBottom() - 6.0f, 8.0f, 5.0f);
+            (void)k;
         }
         /* the print */
         auto f = Fonts::get().print(18.0f);

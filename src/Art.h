@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (JP8888) */
-/* The panel's materials, drawn once and kept as images at the resolution the screen needs: the lacquer (metallic
- * blue, with flake in it; its fine orange peel lit pixel by pixel by a desk lamp over the top right - its reflection
+/* The panel's materials, drawn once and kept as images at the resolution the screen needs: the lacquer (the body's
+ * colour, with flake in it; its fine orange peel lit pixel by pixel by a desk lamp over the top right - its reflection
  * shows only where the coat is smoother, fingerprints show in it as oil does, dust lies on it), the black knobs
  * (each a shade different), the grey rubber keys, the LEDs, the display's glass, the rack ears' slots and screws. */
 #pragma once
@@ -34,7 +34,7 @@ void chip(juce::Graphics &g, juce::Rectangle<float> r, int corner, juce::uint32 
 void glassScratch(juce::Graphics &g, juce::Point<float> a, juce::Point<float> b, float bend, juce::uint32 seed);
 juce::Image knob(float diameter, juce::uint32 seed, float scale);       /* a black knob (its line drawn as it turns) */
 void powerButton(juce::Graphics &g, juce::Rectangle<float> r);
-void jpKey(juce::Graphics &g, juce::Rectangle<float> r, bool down, juce::uint32 seed);
+void jpKey(juce::Graphics &g, juce::Rectangle<float> r, bool down, juce::uint32 seed, juce::Colour top, juce::Colour bottom);
 void rubberButton(juce::Graphics &g, juce::Point<float> c, float r, float lit, bool down, juce::uint32 seed);
 void vfdGlass(juce::Graphics &g, juce::Rectangle<float> r);
 void rackSlot(juce::Graphics &g, juce::Rectangle<float> r);

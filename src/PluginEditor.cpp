@@ -5,6 +5,7 @@
 #include "PluginEditor.h"
 #include "BinaryData.h"
 #include "Art.h"
+#include "Theme.h"
 #include <cmath>
 
 using namespace jp_ui;
@@ -199,8 +200,8 @@ void Button::paint(juce::Graphics &g)
     auto c = getLocalBounds().toFloat().getCentre();
     float l = lit ? lit() : 0.0f;
     shown = l;
-    jp_art::jpKey(g, { c.x - KW * 0.5f, c.y + KEY_DY - KH * 0.5f, KW, KH }, down, seed);
-    jp_art::led(g, { c.x, c.y + LED_DY }, 5.5f, Colour(0xffff2a14), l);
+    jp_art::jpKey(g, { c.x - KW * 0.5f, c.y + KEY_DY - KH * 0.5f, KW, KH }, down, seed, jp_theme::KEY_TOP, jp_theme::KEY_BOTTOM);
+    jp_art::led(g, { c.x, c.y + LED_DY }, 5.5f, jp_theme::LED, l);
 }
 bool Button::refresh()
 {
@@ -228,10 +229,10 @@ void LedList::paint(juce::Graphics &g)
     g.setFont(f);
     for (int i = 0; i < names.size(); i++) {
         float y = rowH * 0.5f + rowH * (float)i;
-        jp_art::led(g, { 10.0f, y }, 5.0f, Colour(0xffff2a14), i == sel ? 1.0f : 0.0f);
+        jp_art::led(g, { 10.0f, y }, 5.0f, jp_theme::LED, i == sel ? 1.0f : 0.0f);
         auto r = juce::Rectangle<float>(26.0f, y - rowH * 0.5f, (float)getWidth() - 26.0f, rowH);
         g.setColour(Colour(0x30000000)); g.drawText(names[i], r.translated(0.6f, 0.8f), juce::Justification::centredLeft, false);
-        g.setColour(Colour(0xffeef2f6)); g.drawText(names[i], r, juce::Justification::centredLeft, false);
+        g.setColour(jp_theme::PRINT.withAlpha(i == sel ? 1.0f : 0.82f)); g.drawText(names[i], r, juce::Justification::centredLeft, false);
     }
 }
 void LedList::mouseDown(const juce::MouseEvent &e)
@@ -283,36 +284,27 @@ bool Vfd::refresh()
 void Vfd::paint(juce::Graphics &g)
 {
     auto r = getLocalBounds().toFloat();
-    /* the backlight: yellow-green, brighter in the middle, a little uneven (as an old one is) */
-    juce::ColourGradient bg(Colour(0xffb9d65a), r.getCentreX(), r.getCentreY(), Colour(0xff7f9e2c), r.getX(), r.getY(), true);
-    g.setGradientFill(bg); g.fillRect(r);
-    juce::ColourGradient warm(Colour(0x22ffd070), r.getX() + r.getWidth() * 0.15f, r.getBottom(), Colour(0x00ffd070), r.getX() + r.getWidth() * 0.5f, r.getY(), true);
-    g.setGradientFill(warm); g.fillRect(r);
+    /* behind the smoked glass: dark; the dots glow */
+    g.setColour(jp_theme::VFD_BG); g.fillRect(r);
     const float padX = r.getWidth() * 0.035f, padY = r.getHeight() * 0.13f;
     const float cw = (r.getWidth() - 2 * padX) / (float)COLS;          /* a character: 5 dots and a gap */
     const float dw = cw / 6.0f, lh = (r.getHeight() - 2 * padY) / 2.0f, dh = lh / 9.0f;
-    const Colour on(0xff16210a), shadow(0x26000000), offc(0x0f16210a);
     for (int row = 0; row < 2; row++)
         for (int col = 0; col < COLS; col++) {
             juce::juce_wchar ch = col < shownLines[row].length() ? shownLines[row][col] : (juce::juce_wchar)' ';
             if (ch < 32 || ch > 126) ch = '?';
             const uint8_t *bits = F57[ch - 32];
             float x0 = r.getX() + padX + (float)col * cw, y0 = r.getY() + padY + (float)row * lh + dh * 0.5f;
-            /* (the cell's dots faintly there even when off) */
-            g.setColour(offc);
-            g.fillRect(x0, y0, dw * 5.0f, dh * 7.0f);
             for (int cx = 0; cx < 5; cx++)
                 for (int cy = 0; cy < 8; cy++) {
-                    if (!((bits[cx] >> cy) & 1)) continue;
+                    bool lit = (bits[cx] >> cy) & 1;
                     float x = x0 + (float)cx * dw, y = y0 + (float)cy * dh;
-                    g.setColour(shadow); g.fillRect(x + dw * 0.35f, y + dh * 0.45f, dw * 0.9f, dh * 0.9f);
-                    g.setColour(on); g.fillRect(x + dw * 0.06f, y + dh * 0.06f, dw * 0.88f, dh * 0.88f);
+                    if (!lit) { if (cy < 7) { g.setColour(jp_theme::VFD_OFF); g.fillRect(x + dw * 0.15f, y + dh * 0.15f, dw * 0.7f, dh * 0.7f); } continue; }
+                    g.setColour(jp_theme::VFD_GLOW); g.fillEllipse(x - dw * 0.35f, y - dh * 0.35f, dw * 1.7f, dh * 1.7f);
+                    g.setColour(jp_theme::VFD_ON); g.fillRoundedRectangle(x + dw * 0.1f, y + dh * 0.1f, dw * 0.8f, dh * 0.8f, dw * 0.2f);
                 }
         }
-    /* the glass over it: the room's light in a band, its edge */
     jp_art::vfdGlass(g, r);
-    juce::ColourGradient edge(Colour(0x50000000), r.getX(), r.getY(), Colour(0x00000000), r.getX(), r.getY() + 10.0f, false);
-    g.setGradientFill(edge); g.fillRect(r.withHeight(10.0f));
     jp_art::glassScratch(g, { r.getX() + r.getWidth() * 0.12f, r.getBottom() - 5 }, { r.getX() + r.getWidth() * 0.27f, r.getY() + 9 }, 0.4f, 0x5A11u);
 }
 
@@ -330,7 +322,7 @@ void Vfd::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails
 /* ------------------------------------------------------------------------------------ shell --- */
 Shell::Shell(JpProcessor &p)
     : proc(p), palette(*this), panel(*this),
-      zoom(*this, panel, PanelView::W, PanelView::H, Colour(0xffeef2f6), Colour(0xffeef2f6), &panel.sharp)
+      zoom(*this, panel, PanelView::W, PanelView::H, jp_theme::TITLE, jp_theme::TITLE, &panel.sharp)
 {
     addChildComponent(palette);
     addAndMakeVisible(panel);
@@ -450,7 +442,7 @@ void Shell::startWrite()
         nameEntry->setFont(Fonts::get().text(44.0f));
         nameEntry->setColour(juce::TextEditor::backgroundColourId, Colour(0xf00d141c));
         nameEntry->setColour(juce::TextEditor::outlineColourId, Colour(0xff3a4a5f));
-        nameEntry->setColour(juce::TextEditor::focusedOutlineColourId, Colour(0xffb9d65a));
+        nameEntry->setColour(juce::TextEditor::focusedOutlineColourId, jp_theme::VFD_ON);
         nameEntry->setColour(juce::TextEditor::textColourId, Colour(0xffeef2f6));
         nameEntry->setInputRestrictions(16);
         nameEntry->setTextToShowWhenEmpty("patch name  (enter: write)", Colour(0xff7d8a9c));

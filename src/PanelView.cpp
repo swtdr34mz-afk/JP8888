@@ -1,25 +1,27 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (JP8888) */
-/* The panel: a rack front in the spirit of the JP-8080, metallic blue lacquer with flake in it, white print, the
- * sections framed by printed lines. The coat, the print, the frames, the knobs' scales and the rack ears are one picture
- * (drawn again only when the window grows; under a section zoom the section is drawn again on its own, sharp); the
- * knobs, the keys, the LEDs and the LCD are drawn as they change. */
+/* The panel: laid out as the JP-8080's rack front - the sections as dark boxes on the lacquered body (flake in the
+ * coat, its fine peel lit by a lamp over the top right), titles and print in the colours of Theme.h. The coat, the
+ * boxes, the print, the knobs' scales, the fader slots and the rack ears are one picture (drawn again only when the
+ * window grows; under a section zoom the section is drawn again on its own, sharp); the knobs, faders, keys, LEDs and
+ * the display are drawn as they change. */
 #include "PluginEditor.h"
 #include "BinaryData.h"
 #include "Art.h"
+#include "Theme.h"
 #include <cmath>
 #include <algorithm>
 
 using namespace jp_ui;
 using juce::Colour;
+using namespace jp_theme;
 
 namespace {
 constexpr float PI = 3.14159265f;
-const Colour C_COAT(0xff3b587d), C_PRINT(0xffeef2f6), C_SUB(0xffc3d0e0), C_LINE(0xd8e8eef5);
-constexpr float EAR = 78.0f, X0 = EAR + 10.0f, X1 = PanelView::W - EAR - 10.0f;
-constexpr float R1 = 22.0f, R2 = 416.0f, R3 = 810.0f, RH = 394.0f;
-constexpr float KD = 78.0f, KB = 104.0f;         /* the knobs: most, the cutoff */
-constexpr float LS = 21.0f;                      /* the print under the knobs and keys */
+constexpr float EAR = 78.0f, X0 = EAR + 10.0f, X1 = PanelView::W - EAR - 10.0f, G = 6.0f;
+constexpr float R1 = 20.0f, H1 = 230.0f, R2 = R1 + H1 + G, H2 = 360.0f, R3 = R2 + H2 + G, H3 = 380.0f, R4 = R3 + H3 + G, H4 = 264.0f;
+constexpr float KD = 78.0f;                      /* the knobs */
+constexpr float LS = 21.0f;                      /* the print under the knobs, faders and keys */
 juce::Image *coatImg = nullptr;
 float coatScale = 0;
 } // namespace
@@ -46,7 +48,7 @@ Knob *PanelView::knob(std::function<int()> t, const juce::String &label, float x
     int size = (int)(d + 30);
     place(k, { (int)std::lround(x - (float)size * 0.5f), (int)std::lround(y - (float)size * 0.5f), size, size });
     dots.push_back({ { x, y }, d * 0.5f + 12.0f, steps, centreDot });
-    if (label.isNotEmpty()) text(x, y + d * 0.5f + 31.0f, label, LS, C_PRINT);
+    if (label.isNotEmpty()) text(x, y + d * 0.5f + 31.0f, label, LS, PRINT);
     return k;
 }
 
@@ -58,7 +60,7 @@ Button *PanelView::button(const juce::String &name, float x, float y, const juce
     place(b, { (int)std::lround(x - 50), (int)std::lround(y - 50), 100, 100 });
     b->onPress = std::move(press);
     b->lit = std::move(lit);
-    if (label.isNotEmpty()) text(x, y + Button::KEY_DY + Button::KH * 0.5f + 31.0f, label, labelSize, C_PRINT);
+    if (label.isNotEmpty()) text(x, y + Button::KEY_DY + Button::KH * 0.5f + 31.0f, label, labelSize, PRINT);
     return b;
 }
 
@@ -70,17 +72,42 @@ LedList *PanelView::leds(int p, juce::StringArray names, float x, float y, float
     return l;
 }
 
-void PanelView::section(juce::Rectangle<float> r, const juce::String &name, float size, bool shaded)
+/* a fader: its slot cut into the box (drawn with the face), the cap drawn as it moves; y: the slot's top, h: its length */
+PFader *PanelView::fader(int p, const juce::String &label, float x, float y, float h)
 {
-    frames.push_back({ r, shaded ? 1 : 0 });
+    auto *f = new PFader(shell, [p] { return p; }, label);
+    owned.emplace_back(f); addAndMakeVisible(f); controls.push_back(f);
+    place(f, { (int)std::lround(x - 35.0f), (int)std::lround(y - 16.0f), 70, (int)std::lround(h + 32.0f) });
+    slots.push_back(f->track().translated((float)f->getX(), (float)f->getY()).expanded(0.0f, 6.0f));
+    if (label.isNotEmpty()) text(x, y + h + 50.0f, label, LS, PRINT);
+    return f;
+}
+
+/* a group's name over its controls, a line each side of it (as the JP prints TONE CONTROL, DELAY) */
+void PanelView::group(const juce::String &name, float x0, float x1, float y)
+{
+    auto f = Fonts::get().print(17.0f).withExtraKerningFactor(0.08f);
+    float w = juce::GlyphArrangement::getStringWidth(f, name), cx = (x0 + x1) * 0.5f;
+    texts.push_back({ { cx, y }, name, 17.0f, 1, GROUP, false, 0.08f });
+    float ly = y - 6.0f;
+    lines.push_back({ { x0, ly, cx - w * 0.5f - 10.0f, ly }, 1.6f, GROUP });
+    lines.push_back({ { cx + w * 0.5f + 10.0f, ly, x1, ly }, 1.6f, GROUP });
+    lines.push_back({ { x0, ly, x0, ly + 9.0f }, 1.6f, GROUP });
+    lines.push_back({ { x1, ly, x1, ly + 9.0f }, 1.6f, GROUP });
+}
+
+void PanelView::section(juce::Rectangle<float> r, const juce::String &name)
+{
+    frames.push_back({ r, 0 });
     if (name.isEmpty()) return;
-    float tx = r.getX() + (shaded ? 16.0f : 20.0f), ty = r.getY() + (shaded ? 26.0f : 44.0f);
-    text(tx, ty, name, size, shaded ? C_SUB : C_PRINT, 0, !shaded, shaded ? 0.03f : 0.06f);
-    if (!shaded) {
-        /* (its name: where a click zooms - and room for the magnifier after it) */
-        auto tab = szoom::tabFor(name, Fonts::get().heading(size).withExtraKerningFactor(0.06f), tx, ty - size * 0.82f, size * 1.05f);
-        sections.push_back({ r, tab, name });
-    }
+    /* the name centred at the box's top, in the title colour; a click on it zooms (room for the magnifier after it) */
+    const float size = 26.0f;
+    auto font = Fonts::get().heading(size).withExtraKerningFactor(0.06f);
+    float w = juce::GlyphArrangement::getStringWidth(font, name);
+    float tx = r.getCentreX() - w * 0.5f, ty = r.getY() + 34.0f;
+    text(tx, ty, name, size, TITLE, 0, true, 0.06f);
+    auto tab = szoom::tabFor(name, font, tx, ty - size * 0.82f, size * 1.05f);
+    sections.push_back({ r, tab, name });
 }
 
 std::vector<szoom::Section> PanelView::zoomSections() const
@@ -131,187 +158,192 @@ void PanelView::build()
     };
     auto withParam = [](Button *b, int p) { b->param = [p] { return p; }; return b; };
 
-    /* ================================================================ row 1: LFO 1, LFO 2, OSC 1, OSC 2, OSC COMMON */
-    {
-        float x = X0, y = R1;
-        section({ x, y, 300, RH }, "LFO 1");
-        leds(P_L1_WAVE, { "tri", "saw", "square", "s&h" }, x + 24, y + 76, 140, 36);
-        withParam(button("lfo1 wave", x + 62, y + 300, "wave", stepper(P_L1_WAVE), [] { return 0.0f; }), P_L1_WAVE);
-        withParam(button("lfo1 sync", x + 145, y + 300, "tempo", syncKey(P_L1_SYNC, 9), [&P] { return P.value(P_L1_SYNC) > 0.5f ? 1.0f : 0.0f; }), P_L1_SYNC);
-        knob([] { return P_L1_RATE; }, "rate", x + 232, y + 132, KD);
-        knob([] { return P_L1_FADE; }, "fade", x + 232, y + 290, KD);
+    const float FH = 240.0f;                     /* the faders' slots */
 
-        x += 300;
-        section({ x, y, 290, RH }, "LFO 2");
-        knob([] { return P_L2_RATE; }, "rate", x + 82, y + 132, KD);
-        knob([&S] { return S.lfo2Target(); }, "depth", x + 82, y + 290, KD, true);
+    /* ================================================================ row 1: the name, EFFECTS */
+    {
+        float y = R1;
+        text(X0 + 14, y + 120, "JP8888", 82.0f, BRAND, 0, true, 0.04f);
+        text(X0 + 18, y + 162, "ANALOG MODELING SYNTHESIZER", 17.0f, BRAND2, 0, false, 0.12f);
+        text(X0 + 18, y + 200, "swtdr34mz", 21.0f, SUB, 0, true, 0.06f);
+        float x = X0 + 478;
+        section({ x, y, X1 - x, H1 }, "EFFECTS");
+        group("TONE CONTROL", x + 40, x + 320, y + 66);
+        knob([] { return P_BASS; }, "bass", x + 100, y + 125, KD, true);
+        knob([] { return P_TREBLE; }, "treble", x + 260, y + 125, KD, true);
+        group("MULTI-FX", x + 400, x + 680, y + 66);
+        knob([] { return P_MFX_TYPE; }, "type", x + 460, y + 125, KD, false, NMFX);
+        knob([] { return P_MFX_LEVEL; }, "level", x + 620, y + 125, KD);
+        group("DELAY", x + 780, x + 1540, y + 66);
+        knob([] { return P_DLY_TYPE; }, "type", x + 840, y + 125, KD, false, NDT);
+        knob([] { return P_DLY_TIME; }, "time", x + 1000, y + 125, KD);
+        knob([] { return P_DLY_FB; }, "feedback", x + 1160, y + 125, KD);
+        knob([] { return P_DLY_LEVEL; }, "level", x + 1320, y + 125, KD);
+        withParam(button("delay sync", x + 1480, y + 118, "tempo", syncKey(P_DLY_SYNC, 8), [&P] { return P.value(P_DLY_SYNC) > 0.5f ? 1.0f : 0.0f; }), P_DLY_SYNC);
+    }
+
+    /* ================================================================ row 2: LFO 1, OSC 1, OSC 2, FILTER, AMP */
+    {
+        float x = X0, y = R2;
+        section({ x, y, 300, H2 }, "LFO 1");
+        leds(P_L1_WAVE, { "tri", "saw", "square", "s&h" }, x + 24, y + 56, 140, 34);
+        withParam(button("lfo1 wave", x + 52, y + 270, "wave", stepper(P_L1_WAVE), [] { return 0.0f; }), P_L1_WAVE);
+        withParam(button("lfo1 sync", x + 134, y + 270, "tempo", syncKey(P_L1_SYNC, 9), [&P] { return P.value(P_L1_SYNC) > 0.5f ? 1.0f : 0.0f; }), P_L1_SYNC);
+        knob([] { return P_L1_RATE; }, "rate", x + 232, y + 120, KD);
+        knob([] { return P_L1_FADE; }, "fade", x + 232, y + 268, KD);
+
+        x += 300 + G;
+        section({ x, y, 420, H2 }, "OSC 1");
+        leds(P_O1_WAVE, { "super saw", "triangle mod", "noise", "feedback osc", "square", "saw", "triangle" }, x + 24, y + 52, 186, 34);
+        withParam(button("ring", x + 254, y + 120, "ring", toggle(P_RING), onoff(P_RING)), P_RING);
+        withParam(button("osc1 wave", x + 254, y + 270, "wave", stepper(P_O1_WAVE), [] { return 0.0f; }), P_O1_WAVE);
+        knob([] { return P_O1_C1; }, "control 1", x + 352, y + 120, KD);
+        knob([] { return P_O1_C2; }, "control 2", x + 352, y + 268, KD);
+
+        x += 420 + G;
+        section({ x, y, 520, H2 }, "OSC 2");
+        leds(P_O2_WAVE, { "square", "saw", "triangle", "noise" }, x + 24, y + 56, 150, 34);
+        withParam(button("osc2 wave", x + 60, y + 270, "wave", stepper(P_O2_WAVE), [] { return 0.0f; }), P_O2_WAVE);
+        withParam(button("osc2 sync", x + 150, y + 270, "sync", toggle(P_O2_SYNC), onoff(P_O2_SYNC)), P_O2_SYNC);
+        knob([] { return P_O2_RANGE; }, "range", x + 290, y + 120, KD, true);
+        knob([] { return P_O2_FINE; }, "fine", x + 435, y + 120, KD, true);
+        knob([] { return P_O2_C1; }, "control 1", x + 290, y + 268, KD);
+        knob([] { return P_O2_C2; }, "control 2", x + 435, y + 268, KD);
+
+        x += 520 + G;
+        section({ x, y, 580, H2 }, "FILTER");
+        fader(P_F_CUT, "cutoff", x + 64, y + 62, FH);
+        fader(P_F_RES, "resonance", x + 172, y + 62, FH);
+        leds(P_F_SLOPE, { "-12 dB", "-24 dB" }, x + 250, y + 60, 130, 34);
+        leds(P_F_TYPE, { "hpf", "bpf", "lpf" }, x + 430, y + 60, 110, 34);
+        knob([] { return P_F_KEY; }, "key follow", x + 316, y + 268, KD, true);
+        knob([] { return P_F_LFO1; }, "lfo 1 depth", x + 476, y + 268, KD, true);
+
+        x += 580 + G;
+        section({ x, y, X1 - x, H2 }, "AMP");
+        knob([] { return P_A_LEVEL; }, "level", x + 92, y + 120, KD);
+        knob([] { return P_A_VEL; }, "velocity", x + 272, y + 120, KD);
+        knob([] { return P_A_LFO1; }, "lfo 1 depth", x + 92, y + 268, KD, true);
+    }
+
+    /* ================================================================ row 3: MODULATION, PORTAMENTO, OSC COMMON, the envelopes */
+    {
+        float x = X0, y = R3;
+        section({ x, y, 300, H3 }, "MODULATION");
         const char *dn[3] = { "pitch", "filter", "amp" };
         for (int k = 0; k < 3; k++) {
-            float by = y + 116 + (float)k * 92;
-            button(juce::String("lfo2 ") + dn[k], x + 182, by, {}, [&S, k] { S.lfo2Dst = k; S.touched(S.lfo2Target()); }, [&S, &P, k] {
+            float by = y + 100 + (float)k * 92;
+            button(juce::String("lfo2 ") + dn[k], x + 56, by, {}, [&S, k] { S.lfo2Dst = k; S.touched(S.lfo2Target()); }, [&S, &P, k] {
                 if (S.lfo2Dst == k) return 1.0f;
                 /* (a destination in use, dimly) */
                 int p = k == 0 ? P_L2_PITCH : k == 1 ? P_L2_FILTER : P_L2_AMP;
                 return jp_u127(P.value(p)) != 64 ? 0.22f : 0.0f;
             });
-            text(x + 182, by + Button::KEY_DY + Button::KH * 0.5f + 28.0f, dn[k], 19.0f, C_PRINT);
+            text(x + 92, by + 14.0f, dn[k], LS, PRINT, 0);
         }
+        knob([] { return P_L2_RATE; }, "rate", x + 230, y + 122, KD);
+        knob([&S] { return S.lfo2Target(); }, "depth", x + 230, y + 280, KD, true);
 
-        x += 290;
-        section({ x, y, 400, RH }, "OSC 1");
-        leds(P_O1_WAVE, { "super saw", "tri mod", "noise", "feedback", "square", "saw", "triangle" }, x + 24, y + 66, 172, 37);
-        withParam(button("osc1 wave", x + 232, y + 300, "wave", stepper(P_O1_WAVE), [] { return 0.0f; }), P_O1_WAVE);
-        knob([] { return P_O1_C1; }, "ctrl 1", x + 325, y + 132, KD);
-        knob([] { return P_O1_C2; }, "ctrl 2", x + 325, y + 290, KD);
+        x += 300 + G;
+        section({ x, y, 220, H3 }, "PORTAMENTO");
+        withParam(button("porta", x + 110, y + 118, "on", toggle(P_PORTA), onoff(P_PORTA)), P_PORTA);
+        knob([] { return P_PORTA_TIME; }, "time", x + 110, y + 280, KD);
 
-        x += 400;
-        section({ x, y, 530, RH }, "OSC 2");
-        leds(P_O2_WAVE, { "square", "saw", "triangle", "noise" }, x + 24, y + 76, 150, 36);
-        withParam(button("osc2 wave", x + 62, y + 300, "wave", stepper(P_O2_WAVE), [] { return 0.0f; }), P_O2_WAVE);
-        withParam(button("osc2 sync", x + 150, y + 300, "sync", toggle(P_O2_SYNC), onoff(P_O2_SYNC)), P_O2_SYNC);
-        knob([] { return P_O2_RANGE; }, "range", x + 290, y + 132, KD, true);
-        knob([] { return P_O2_FINE; }, "fine", x + 440, y + 132, KD, true);
-        knob([] { return P_O2_C1; }, "ctrl 1", x + 290, y + 290, KD);
-        knob([] { return P_O2_C2; }, "ctrl 2", x + 440, y + 290, KD);
+        x += 220 + G;
+        section({ x, y, 480, H3 }, "OSC COMMON");
+        knob([] { return P_SHIFT; }, "osc shift", x + 90, y + 122, KD, true, 5);
+        knob([] { return P_WHEEL_LFO; }, "wheel vibrato", x + 240, y + 122, KD);
+        knob([] { return P_AT_CUT; }, "a.touch cutoff", x + 390, y + 122, KD, true);
+        knob([] { return P_BALANCE; }, "balance", x + 90, y + 280, KD, true);
+        knob([] { return P_XMOD; }, "x-mod depth", x + 240, y + 280, KD);
+        knob([] { return P_P_LFO1; }, "lfo 1 depth", x + 390, y + 280, KD, true);
 
-        x += 530;
-        section({ x, y, X1 - x, RH }, "OSC COMMON");
-        knob([] { return P_BALANCE; }, "balance", x + 92, y + 128, KD, true);
-        knob([] { return P_XMOD; }, "x-mod", x + 252, y + 128, KD);
-        knob([] { return P_P_LFO1; }, "lfo 1 depth", x + 412, y + 128, KD, true);
-        knob([] { return P_SHIFT; }, "osc shift", x + 586, y + 128, KD, true, 5);
-        section({ x + 12, y + 216, 492, RH - 228 }, "pitch envelope", 19.0f, true);
-        knob([] { return P_P_A; }, "attack", x + 92, y + 304, KD);
-        knob([] { return P_P_D; }, "decay", x + 252, y + 304, KD);
-        knob([] { return P_P_ENV; }, "depth", x + 412, y + 304, KD, true);
-        withParam(button("ring", x + 586, y + 300, "ring", toggle(P_RING), onoff(P_RING)), P_RING);
+        x += 480 + G;
+        section({ x, y, 300, H3 }, "PITCH ENVELOPE");
+        fader(P_P_ENV, "depth", x + 62, y + 62, FH);
+        fader(P_P_A, "A", x + 152, y + 62, FH);
+        fader(P_P_D, "D", x + 242, y + 62, FH);
+
+        x += 300 + G;
+        section({ x, y, 460, H3 }, "FILTER ENVELOPE");
+        const int fe[6] = { P_F_ENV, P_F_A, P_F_D, P_F_S, P_F_R, P_F_VEL };
+        const char *fn[6] = { "depth", "A", "D", "S", "R", "velo" };
+        for (int k = 0; k < 6; k++) fader(fe[k], fn[k], x + 45 + (float)k * 74, y + 62, FH);
+
+        x += 460 + G;
+        section({ x, y, X1 - x, H3 }, "AMP ENVELOPE");
+        const int ae[4] = { P_A_A, P_A_D, P_A_S, P_A_R };
+        const char *an[4] = { "A", "D", "S", "R" };
+        for (int k = 0; k < 4; k++) fader(ae[k], an[k], x + 70 + (float)k * 98, y + 62, FH);
     }
 
-    /* ================================================================ row 2: FILTER, AMP, EFFECTS */
+    /* ================================================================ row 4: CONTROL, VOLUME, PATCH, ARPEGGIATOR */
     {
-        float x = X0, y = R2;
-        section({ x, y, 1000, RH }, "FILTER");
-        const char *ft[3] = { "hpf", "bpf", "lpf" };
-        for (int k = 0; k < 3; k++) {
-            float by = y + 118 + (float)k * 92;
-            withParam(button(juce::String("filter ") + ft[k], x + 62, by, {}, setTo(P_F_TYPE, (float)k), isVal(P_F_TYPE, k)), P_F_TYPE);
-            text(x + 100, by + 14.0f, ft[k], LS, C_PRINT, 0);
-        }
-        const char *fs[2] = { "-12 dB", "-24 dB" };
-        for (int k = 0; k < 2; k++) {
-            float by = y + 118 + (float)k * 92;
-            withParam(button(juce::String("slope ") + fs[k], x + 196, by, {}, setTo(P_F_SLOPE, (float)k), isVal(P_F_SLOPE, k)), P_F_SLOPE);
-            text(x + 234, by + 14.0f, fs[k], LS, C_PRINT, 0);
-        }
-        knob([] { return P_F_CUT; }, "cutoff", x + 400, y + 142, KB);
-        knob([] { return P_F_RES; }, "resonance", x + 545, y + 142, KD);
-        knob([] { return P_F_KEY; }, "key follow", x + 690, y + 142, KD, true);
-        knob([] { return P_F_LFO1; }, "lfo 1 depth", x + 400, y + 300, KD, true);
-        knob([] { return P_F_ENV; }, "env depth", x + 545, y + 300, KD, true);
-        knob([] { return P_F_VEL; }, "velocity", x + 690, y + 300, KD);
-        section({ x + 756, y + 14, 240, RH - 26 }, "envelope", 19.0f, true);
-        knob([] { return P_F_A; }, "attack", x + 826, y + 142, KD);
-        knob([] { return P_F_D; }, "decay", x + 936, y + 142, KD);
-        knob([] { return P_F_S; }, "sustain", x + 826, y + 300, KD);
-        knob([] { return P_F_R; }, "release", x + 936, y + 300, KD);
+        float x = X0, y = R4;
+        section({ x, y, 520, H4 }, "CONTROL");
+        withParam(button("mono", x + 60, y + 122, "mono", toggle(P_MONO), onoff(P_MONO)), P_MONO);
+        withParam(button("legato", x + 150, y + 122, "legato", toggle(P_LEGATO), onoff(P_LEGATO)), P_LEGATO);
+        withParam(button("unison", x + 240, y + 122, "unison", toggle(P_UNISON), onoff(P_UNISON)), P_UNISON);
+        knob([] { return P_UNI_DETUNE; }, "detune", x + 350, y + 132, KD);
+        knob([] { return P_BEND; }, "bend", x + 462, y + 132, KD, false, 25);
 
-        x += 1000;
-        section({ x, y, 620, RH }, "AMP");
-        knob([] { return P_A_LEVEL; }, "level", x + 92, y + 142, KD);
-        knob([] { return P_A_VEL; }, "velocity", x + 236, y + 142, KD);
-        knob([] { return P_A_LFO1; }, "lfo 1 depth", x + 92, y + 300, KD, true);
-        section({ x + 320, y + 14, 288, RH - 26 }, "envelope", 19.0f, true);
-        knob([] { return P_A_A; }, "attack", x + 396, y + 142, KD);
-        knob([] { return P_A_D; }, "decay", x + 534, y + 142, KD);
-        knob([] { return P_A_S; }, "sustain", x + 396, y + 300, KD);
-        knob([] { return P_A_R; }, "release", x + 534, y + 300, KD);
+        x += 520 + G;
+        section({ x, y, 200, H4 }, "VOLUME");
+        knob([] { return P_VOLUME; }, "level", x + 100, y + 132, KD);
 
-        x += 620;
-        section({ x, y, X1 - x, RH }, "EFFECTS");
-        section({ x + 12, y + 52, 200, RH - 64 }, "tone", 19.0f, true);
-        knob([] { return P_BASS; }, "bass", x + 112, y + 142, KD, true);
-        knob([] { return P_TREBLE; }, "treble", x + 112, y + 300, KD, true);
-        section({ x + 222, y + 52, X1 - x - 234, RH - 64 }, "multi-fx", 19.0f, true);
-        knob([] { return P_MFX_TYPE; }, "type", x + 300, y + 142, KD, false, NMFX);
-        knob([] { return P_MFX_LEVEL; }, "level", x + 300, y + 300, KD);
-        /* (the thirteen effects printed by the type knob: which is which at a glance) */
-        const char *mn[NMFX] = { "chorus slow", "chorus mid", "chorus fast", "chorus clear", "flanger slow", "flanger deep",
-                                 "flanger fast", "deep phasing", "jet phasing", "twisting", "freeze 1", "freeze 2", "distortion" };
-        leds(P_MFX_TYPE, juce::StringArray(mn, NMFX), x + 372, y + 80, 200, 22.0f);
-    }
-
-    /* ================================================================ row 3: DELAY, VOICE, ARPEGGIO, PATCH */
-    {
-        float x = X0, y = R3;
-        section({ x, y, 560, RH }, "DELAY");
-        knob([] { return P_DLY_TIME; }, "time", x + 92, y + 142, KD);
-        knob([] { return P_DLY_FB; }, "feedback", x + 236, y + 142, KD);
-        knob([] { return P_DLY_LEVEL; }, "level", x + 92, y + 300, KD);
-        withParam(button("delay sync", x + 236, y + 300, "tempo", syncKey(P_DLY_SYNC, 8), [&P] { return P.value(P_DLY_SYNC) > 0.5f ? 1.0f : 0.0f; }), P_DLY_SYNC);
-        leds(P_DLY_TYPE, { "pan L>R", "pan R>L", "pan short", "pan long", "mono short", "mono long" }, x + 336, y + 82, 200, 36);
-        withParam(button("delay type", x + 390, y + 340, {}, stepper(P_DLY_TYPE), [] { return 0.0f; }), P_DLY_TYPE);
-        text(x + 428, y + 354, "type", LS, C_PRINT, 0);
-
-        x += 560;
-        section({ x, y, 560, RH }, "VOICE");
-        withParam(button("mono", x + 62, y + 132, "mono", toggle(P_MONO), onoff(P_MONO)), P_MONO);
-        withParam(button("legato", x + 168, y + 132, "legato", toggle(P_LEGATO), onoff(P_LEGATO)), P_LEGATO);
-        withParam(button("unison", x + 62, y + 290, "unison", toggle(P_UNISON), onoff(P_UNISON)), P_UNISON);
-        withParam(button("porta", x + 168, y + 290, "porta", toggle(P_PORTA), onoff(P_PORTA)), P_PORTA);
-        knob([] { return P_BEND; }, "bend range", x + 318, y + 132, KD, false, 25);
-        knob([] { return P_VOLUME; }, "volume", x + 472, y + 132, KD);
-        knob([] { return P_UNI_DETUNE; }, "detune", x + 318, y + 290, KD);
-        knob([] { return P_PORTA_TIME; }, "porta time", x + 472, y + 290, KD);
-
-        x += 560;
-        section({ x, y, 560, RH }, "ARPEGGIO");
-        withParam(button("arp on", x + 62, y + 132, "on", toggle(P_ARP_ON), [&P] {
-            if (P.value(P_ARP_ON) < 0.5f) return 0.0f;
-            /* (playing: it blinks on the beat) */
-            int st = P.arpStep.load();
-            return st < 0 || (st & 1) == 0 ? 1.0f : 0.45f;
-        }), P_ARP_ON);
-        withParam(button("arp hold", x + 168, y + 132, "hold", toggle(P_ARP_HOLD), onoff(P_ARP_HOLD)), P_ARP_HOLD);
-        withParam(button("arp sync", x + 62, y + 290, "host sync", toggle(P_ARP_SYNC), onoff(P_ARP_SYNC), 19.0f), P_ARP_SYNC);
-        knob([] { return P_ARP_MODE; }, "mode", x + 318, y + 132, KD, false, NAM);
-        knob([] { return P_ARP_RANGE; }, "range", x + 472, y + 132, KD, false, 4);
-        knob([] { return P_ARP_BEAT; }, "beat", x + 318, y + 290, KD, false, JP_NBEAT);
-        knob([] { return P_ARP_TEMPO; }, "tempo", x + 472, y + 290, KD);
-
-        x += 560;
-        section({ x, y, X1 - x, RH }, "PATCH");
+        x += 200 + G;
+        section({ x, y, 760, H4 }, "PATCH");
         addAndMakeVisible(vfd);
-        place(&vfd, { (int)(x + 30), (int)(y + 72), 372, 116 });
-        frames.push_back({ { x + 20, y + 62, 392, 136 }, 2 });
+        place(&vfd, { (int)(x + 26), (int)(y + 64), 326, 112 });
+        frames.push_back({ { x + 16, y + 54, 346, 132 }, 2 });
         {
             auto *dial = new DataKnob(S, 84);
             owned.emplace_back(dial);
             addAndMakeVisible(dial);
-            place(dial, { (int)(x + 474 - 57), (int)(y + 128 - 57), 114, 114 });
-            dots.push_back({ { x + 474, y + 128 }, 84 * 0.5f + 12.0f, -1, false });
-            text(x + 474, y + 128 + 42 + 31, "value", LS, C_PRINT);
+            place(dial, { (int)(x + 436 - 57), (int)(y + 120 - 57), 114, 114 });
+            dots.push_back({ { x + 436, y + 120 }, 84 * 0.5f + 12.0f, -1, false });
+            text(x + 436, y + 120 + 42 + 31, "value", LS, PRINT);
         }
-        const char *pk[5] = { "dec", "inc", "write", "compare", "faders" };
+        struct PK { const char *n; float px, py; };
+        const PK pk[5] = { { "dec", 548, 100 }, { "inc", 638, 100 }, { "faders", 718, 100 }, { "write", 548, 198 }, { "compare", 638, 198 } };
         for (int k = 0; k < 5; k++) {
-            float bx = x + 62 + (float)k * 102, by = y + 284;
             std::function<void()> f;
             std::function<float()> l = [] { return 0.0f; };
             switch (k) {
             case 0: f = [&S] { S.stepPatch(-1); }; break;
             case 1: f = [&S] { S.stepPatch(1); }; break;
-            case 2: f = [&S] { S.startWrite(); }; break;
-            case 3: f = [&S, &P] { P.toggleCompare(); S.lastTouched = -1; S.message.clear(); }; l = [&P] { return P.comparing ? 1.0f : 0.0f; }; break;
-            default: f = [&S] { S.setPalette(!S.paletteOpen()); }; l = [&S] { return S.paletteOpen() ? 1.0f : 0.0f; }; break;
+            case 2: f = [&S] { S.setPalette(!S.paletteOpen()); }; l = [&S] { return S.paletteOpen() ? 1.0f : 0.0f; }; break;
+            case 3: f = [&S] { S.startWrite(); }; break;
+            default: f = [&S, &P] { P.toggleCompare(); S.lastTouched = -1; S.message.clear(); }; l = [&P] { return P.comparing ? 1.0f : 0.0f; }; break;
             }
-            button(juce::String("patch ") + pk[k], bx, by, pk[k], f, l, 19.0f);
+            button(juce::String("patch ") + pk[k].n, x + pk[k].px, y + pk[k].py, pk[k].n, f, l, 19.0f);
         }
-        /* the name, its line, the maker's plaque */
-        text(x + 22, y + 380, "JP8888", 30.0f, C_PRINT, 0, true, 0.08f);
-        text(x + 172, y + 378, "analog modeling synthesizer", 16.0f, C_SUB, 0, false, 0.06f);
-        plaque = { X1 - 70, y + 368 };
+
+        x += 760 + G;
+        section({ x, y, X1 - x, H4 }, "ARPEGGIATOR");
+        withParam(button("arp on", x + 60, y + 122, "on", toggle(P_ARP_ON), [&P] {
+            if (P.value(P_ARP_ON) < 0.5f) return 0.0f;
+            /* (playing: it blinks with the steps) */
+            int st = P.arpStep.load();
+            return st < 0 || (st & 1) == 0 ? 1.0f : 0.45f;
+        }), P_ARP_ON);
+        withParam(button("arp hold", x + 136, y + 122, "hold", toggle(P_ARP_HOLD), onoff(P_ARP_HOLD)), P_ARP_HOLD);
+        withParam(button("arp sync", x + 216, y + 122, "host sync", toggle(P_ARP_SYNC), onoff(P_ARP_SYNC), 19.0f), P_ARP_SYNC);
+        knob([] { return P_ARP_TEMPO; }, "tempo", x + 318, y + 132, KD);
+        knob([] { return P_ARP_MODE; }, "mode", x + 426, y + 132, KD, false, NAM);
+        knob([] { return P_ARP_RANGE; }, "range", x + 534, y + 132, KD, false, 4);
+        knob([] { return P_ARP_BEAT; }, "beat", x + 642, y + 132, KD, false, JP_NBEAT);
     }
-    /* (the sections' outer frame) */
-    frames.push_back({ { X0, R1, X1 - X0, R3 + RH - R1 }, 3 });
+    /* the line along the bottom, the maker's plaque at its right */
+    {
+        float y = R4 + H4 + 34.0f;
+#ifdef JucePlugin_VersionString
+        text(X0 + 4, y, juce::String("VERSION ") + JucePlugin_VersionString + "   |   UP TO 16 VOICES   |   SUPER SAW - FEEDBACK OSC - TRI MOD", 16.0f, SUB, 0, false, 0.1f);
+#else
+        text(X0 + 4, y, "UP TO 16 VOICES   |   SUPER SAW - FEEDBACK OSC - TRI MOD", 16.0f, SUB, 0, false, 0.1f);
+#endif
+        plaque = { X1 - 64, y - 6 };
+    }
 }
 
 /* the rectangles the print and the parts take (the overlap check) */
@@ -344,6 +376,11 @@ std::vector<PanelView::Box> PanelView::boxes() const
     }
     v.push_back({ vfd.getBounds().toFloat().expanded(10.0f), "the LCD", 1 });
     for (auto &f : frames) if (f.kind != 2) v.push_back({ f.r, "frame", 2 });
+    for (auto *c : controls)
+        if (auto *f = dynamic_cast<PFader *>(c)) {
+            auto t = f->track().translated((float)f->getX(), (float)f->getY());
+            v.push_back({ { t.getCentreX() - 26.0f, t.getY() - 22.0f, 52.0f, t.getHeight() + 44.0f }, "fader " + f->label, 1 });
+        }
     return v;
 }
 
@@ -352,11 +389,12 @@ static juce::Image makeCoat(float s, const std::atomic<bool> *abort, juce::Recta
 {
     /* where hands go: the cutoff, the patch keys and VALUE, OSC 1's knobs, the delay; fingerprints near them, never on a
        knob (the knobs are drawn over the coat) */
-    std::vector<juce::Rectangle<float>> wear = { { 440, 470, 220, 200 }, { 1800, 1040, 460, 120 }, { 2180, 880, 120, 120 }, { 960, 90, 120, 260 },
-                                                 { 120, 900, 260, 200 } };
-    std::vector<jp_art::Print> prints = { { { 560, 610 }, 8.5f, 0.4f, 11 }, { { 2050, 1150 }, 8.0f, -0.3f, 12 }, { { 1060, 230 }, 8.0f, 1.2f, 13 },
-                                          { { 2250, 960 }, 8.5f, 0.1f, 14 }, { { 230, 1060 }, 8.0f, -0.6f, 16 }, { { 1470, 700 }, 9.0f, 0.8f, 15 } };
-    return jp_art::paint((int)PanelView::W, (int)PanelView::H, s, C_COAT, 0x8080u, jp_art::LAMP, wear, prints, abort, 0.85f, 0.3f, part);
+    std::vector<juce::Rectangle<float>> wear = { { 1380, 300, 200, 300 }, { 1290, 1040, 300, 220 }, { 1700, 680, 300, 260 }, { 760, 300, 120, 260 },
+                                                 { 90, 1040, 260, 200 } };
+    /* (fingerprints on the body, where hands reach past the boxes: between them, at the edges) */
+    std::vector<jp_art::Print> prints = { { { 1500, 618 }, 8.5f, 0.4f, 11 }, { { 1800, 1006 }, 8.0f, -0.3f, 12 }, { { 520, 150 }, 8.0f, 1.2f, 13 },
+                                          { { 2318, 760 }, 8.5f, 0.1f, 14 }, { { 640, 1305 }, 8.0f, -0.6f, 16 }, { { 1103, 900 }, 9.0f, 0.8f, 15 } };
+    return jp_art::paint((int)PanelView::W, (int)PanelView::H, s, BODY, 0x8080u, jp_art::LAMP, wear, prints, abort, 0.85f, 0.35f, part);
 }
 
 void PanelView::composeFace(float s)
@@ -417,25 +455,39 @@ void PanelView::paintFace(juce::Graphics &g, const juce::Image &coat, juce::Rect
     g.setColour(Colour(0x90000000)); g.strokePath(panelShape, juce::PathStrokeType(1.6f));
     g.setColour(Colour(0x40000000)); g.drawLine(10, H - 5.0f, W - 10, H - 5.0f, 2.0f);
 
-    /* the shaded sub-panels (a darker print), the LCD's window */
+    /* the sections: dark boxes printed on the body, their edge catching a little light; the display's window */
     for (auto &f : frames) {
-        if (f.kind == 1) {
-            g.setColour(Colour(0x1c000814)); g.fillRoundedRectangle(f.r, 6.0f);
-            g.setColour(Colour(0x40e8eef5)); g.drawRoundedRectangle(f.r, 6.0f, 1.2f);
+        if (f.kind == 0) {
+            auto r = f.r;
+            g.setColour(Colour(0x40000000)); g.fillRoundedRectangle(r.translated(0.8f, 1.4f), 9.0f);
+            g.setColour(BOX); g.fillRoundedRectangle(r, 9.0f);
+            juce::ColourGradient sheen(Colour(0x12ffffff), r.getX(), r.getY(), Colour(0x00ffffff), r.getX(), r.getY() + 60.0f, false);
+            g.setGradientFill(sheen); g.fillRoundedRectangle(r, 9.0f);
+            g.setColour(BOX_EDGE); g.drawRoundedRectangle(r.reduced(0.6f), 9.0f, 1.0f);
         } else if (f.kind == 2) {
             jp_art::recess(g, f.r, 5.0f, 5.0f);
-            g.setColour(Colour(0xff06080b)); g.fillRoundedRectangle(f.r, 5.0f);
+            g.setColour(Colour(0xff030405)); g.fillRoundedRectangle(f.r, 5.0f);
             g.setColour(Colour(0x30ffffff)); g.drawRoundedRectangle(f.r.expanded(1.0f), 6.0f, 0.8f);
         }
     }
-    /* the sections: printed white lines, the paint a hair thicker in places (screen print) */
-    for (auto &f : frames) {
-        if (f.kind != 0 && f.kind != 3) continue;
-        auto r = f.r;
-        g.setColour(Colour(0x30000000)); g.drawRect(r.translated(0.6f, 0.9f), f.kind == 3 ? 3.0f : 2.2f);
-        g.setColour(C_LINE); g.drawRect(r, f.kind == 3 ? 3.0f : 2.2f);
-    }
     for (auto &l : lines) { g.setColour(l.c); g.drawLine(l.l, l.w); }
+    /* the faders' slots: cut into the box, a scale printed beside each, rubbed thin where the thumbs go */
+    {
+        juce::Random rnd(0x5107u);
+        for (auto &sl : slots) {
+            jp_art::recess(g, sl.expanded(2.5f, 1.5f), 3.0f, 3.0f);
+            jp_art::sliderSlot(g, sl);
+            const float worn = 0.55f + 0.45f * rnd.nextFloat();
+            for (int q = 0; q <= 10; q++) {
+                float yy = sl.getY() + 6.0f + (sl.getHeight() - 12.0f) * (float)q / 10.0f;
+                float len = (q % 5 == 0) ? 12.0f : 7.0f;
+                float a = (q >= 3 && q <= 7) ? worn * (0.75f + 0.25f * rnd.nextFloat()) : 0.9f + 0.1f * rnd.nextFloat();
+                g.setColour(SCALE.withAlpha(a * 0.85f));
+                g.drawLine(sl.getX() - 8.0f - len, yy, sl.getX() - 8.0f, yy, (q % 5 == 0) ? 1.8f : 1.2f);
+            }
+            g.setColour(Colour(0x24301e08)); g.fillEllipse(sl.getCentreX() - 4.0f, sl.getBottom() - 6.0f, 8.0f, 5.0f);
+        }
+    }
     /* the knobs' scales: eleven dots (a choice: one for each), a bigger one at the middle of a bipolar knob */
     for (auto &d : dots) {
         int n = d.steps > 1 && d.steps <= 16 ? d.steps : 11;
@@ -446,8 +498,7 @@ void PanelView::paintFace(juce::Graphics &g, const juce::Image &coat, juce::Rect
             float x = d.c.x + std::sin(a) * d.r, y = d.c.y - std::cos(a) * d.r;
             bool mid = d.centre && n == 11 && q == 5;
             float rr = mid ? 3.8f : (q == 0 || q == n - 1) ? 3.0f : 2.3f;
-            g.setColour(Colour(0x30000000)); g.fillEllipse(x - rr + 0.5f, y - rr + 0.7f, rr * 2, rr * 2);
-            g.setColour(C_PRINT.withAlpha(0.92f)); g.fillEllipse(x - rr, y - rr, rr * 2, rr * 2);
+            g.setColour(SCALE.withAlpha(0.92f)); g.fillEllipse(x - rr, y - rr, rr * 2, rr * 2);
         }
     }
     /* the print: white ink on the lacquer, a hair of shadow */
@@ -456,7 +507,7 @@ void PanelView::paintFace(juce::Graphics &g, const juce::Image &coat, juce::Rect
         float w = juce::GlyphArrangement::getStringWidth(font, t.s);
         float x = t.just == 1 ? t.at.x - w * 0.5f : t.just == 2 ? t.at.x - w : t.at.x;
         g.setFont(font);
-        g.setColour(Colour(0x40000000));
+        g.setColour(Colour(0x50000000));
         g.drawSingleLineText(t.s, (int)std::lround(x + 0.6f), (int)std::lround(t.at.y + 0.8f));
         g.setColour(t.c);
         g.drawSingleLineText(t.s, (int)std::lround(x), (int)std::lround(t.at.y));
@@ -464,14 +515,14 @@ void PanelView::paintFace(juce::Graphics &g, const juce::Image &coat, juce::Rect
     /* the rack ears: slots each side, a screw in two of them, the scratches screws leave */
     for (int side = 0; side < 2; side++) {
         float x = side ? W - EAR * 0.5f : EAR * 0.5f;
-        for (float y : { 130.0f, 615.0f, 1100.0f }) jp_art::rackSlot(g, { x - 24, y - 14, 48, 28 });
+        for (float y : { 130.0f, 665.0f, 1200.0f }) jp_art::rackSlot(g, { x - 24, y - 14, 48, 28 });
     }
     jp_art::rackScrew(g, { EAR * 0.5f - 6, 130 }, 11.0f, 0xA11u);
-    jp_art::rackScrew(g, { W - EAR * 0.5f + 5, 1100 }, 11.0f, 0xA12u);
+    jp_art::rackScrew(g, { W - EAR * 0.5f + 5, 1200 }, 11.0f, 0xA12u);
     jp_art::scratch(g, { 22, 114 }, -0.25f, 26, 0.3f, 0.55f, 0x51u);
     jp_art::scratch(g, { 28, 152 }, 0.15f, 18, -0.2f, 0.35f, 0x52u);
-    jp_art::scratch(g, { W - 66, 1082 }, 0.4f, 22, 0.2f, 0.5f, 0x53u);
-    jp_art::scratch(g, { W - 50, 1128 }, -0.1f, 16, 0.1f, 0.3f, 0x54u);
+    jp_art::scratch(g, { W - 66, 1182 }, 0.4f, 22, 0.2f, 0.5f, 0x53u);
+    jp_art::scratch(g, { W - 50, 1228 }, -0.1f, 16, 0.1f, 0.3f, 0x54u);
     jp_art::scratch(g, { 1240, H - 12 }, 0.02f, 34, 0.1f, 0.3f, 0x55u);
     /* the maker's plaque */
     if (tag.isValid()) {

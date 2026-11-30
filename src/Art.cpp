@@ -454,9 +454,9 @@ void rubberButton(juce::Graphics &g, juce::Point<float> c, float r, float lit, b
     }
 }
 
-/* the JP's keys: a rectangular rubber cap, light grey, in a dark slot cut into the panel; each a shade different, the
+/* the JP's keys: a rectangular rubber cap (its colours given), in a dark slot cut into the panel; each a shade different, the
    most pressed ones polished at the middle, a speck of dust on some; pressed, it sinks and its shadow goes */
-void jpKey(juce::Graphics &g, juce::Rectangle<float> r, bool down, juce::uint32 seed)
+void jpKey(juce::Graphics &g, juce::Rectangle<float> r, bool down, juce::uint32 seed, Colour topC, Colour bottomC)
 {
     Rng rn(seed);
     const float rad = 4.0f;
@@ -468,7 +468,7 @@ void jpKey(juce::Graphics &g, juce::Rectangle<float> r, bool down, juce::uint32 
     /* its shadow in the slot (away from the lamp: down and to the left) */
     if (!down) { g.setColour(Colour(0x90000000)); g.fillRoundedRectangle(k.translated(-1.2f, 2.4f), rad); }
     float tone = 0.93f + 0.12f * rn.next();
-    Colour top = Colour(0xffb8bcc2).withMultipliedBrightness(tone), bot = Colour(0xff6c7178).withMultipliedBrightness(tone);
+    Colour top = topC.withMultipliedBrightness(tone), bot = bottomC.withMultipliedBrightness(tone);
     juce::ColourGradient body(top, k.getRight(), k.getY(), bot, k.getX(), k.getBottom(), false);
     g.setGradientFill(body); g.fillRoundedRectangle(k, rad);
     /* the top's soft dome: lighter in the middle, the lamp's reflection a blur at the top right */

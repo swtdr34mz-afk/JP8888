@@ -1,9 +1,10 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (JP8888) */
-/* JP8888's face: a rack front in the spirit of the JP-8080 (2400 x 1230 units, scaled to the window), in metallic
- * blue lacquer with white print. Three rows: LFO 1, LFO 2, OSC 1, OSC 2, OSC COMMON; the FILTER with its envelope, the
- * AMP with its own, TONE and MULTI-FX; the DELAY, VOICE, ARPEGGIO and the PATCH section (the LCD, the VALUE dial, the
- * patch buttons). A knob or a button for each function, as on the original - no menus.
+/* JP8888's face: a rack front laid out as the JP-8080's (2400 x 1330 units, scaled to the window) - the sections as
+ * dark boxes on the lacquered body, in the colours of src/Theme.h. Four rows: the name and the EFFECTS; LFO 1, OSC 1,
+ * OSC 2, FILTER (cutoff and resonance on faders), AMP; MODULATION (LFO 2), PORTAMENTO, OSC COMMON and the three
+ * envelopes on faders; CONTROL, VOLUME, the PATCH section (the display, VALUE, the patch keys) and the ARPEGGIATOR.
+ * A knob, a fader or a key for each function - no menus.
  *
  * FADERS swaps the panel for the fader page (as on JD-NEIN, SCHULTZ, SUPERLOVA): every parameter on a fader, an LED
  * list or a small window, at the same size. A section's name: click it (a magnifier shows under the mouse), it comes
@@ -126,7 +127,7 @@ public:
     float rowH;
 };
 
-/* the LCD: two lines of twenty characters, backlit */
+/* the display: two lines of twenty characters, a VFD */
 class Vfd : public juce::Component
 {
 public:
@@ -160,13 +161,13 @@ public:
     std::vector<Control *> controls;
     std::vector<Button *> buttons;
     szoom::Sharp sharp;
-    static constexpr float W = 2400.0f, H = 1230.0f;
+    static constexpr float W = 2400.0f, H = 1330.0f;
 private:
     Shell &shell;
     std::vector<std::unique_ptr<juce::Component>> owned;
     struct Text { juce::Point<float> at; juce::String s; float size; int just; juce::Colour c; bool bold; float kern; };
     std::vector<Text> texts;
-    struct Frame { juce::Rectangle<float> r; int kind; };    /* 0: a section's outline, 1: a shaded sub-panel, 2: the LCD's window, 3: the outer frame */
+    struct Frame { juce::Rectangle<float> r; int kind; };    /* 0: a section's box, 2: the display's window */
     std::vector<Frame> frames;
     struct Dots { juce::Point<float> c; float r; int steps; bool centre; };
     std::vector<Dots> dots;
@@ -188,9 +189,12 @@ private:
     Button *button(const juce::String &name, float x, float y, const juce::String &label, std::function<void()> press,
                    std::function<float()> lit, float labelSize = 21.0f);
     LedList *leds(int p, juce::StringArray names, float x, float y, float w, float row);
+    class PFader *fader(int p, const juce::String &label, float x, float y, float h);
+    void group(const juce::String &name, float x0, float x1, float y);
+    std::vector<juce::Rectangle<float>> slots;
     void text(float x, float y, juce::String s, float size, juce::Colour c, int just = 1, bool bold = false, float kern = 0.02f)
     { texts.push_back({ { x, y }, std::move(s), size, just, c, bold, kern }); }
-    void section(juce::Rectangle<float> r, const juce::String &name, float size = 30.0f, bool shaded = false);
+    void section(juce::Rectangle<float> r, const juce::String &name);
     void build();
     void composeFace(float s);
     void startUpgrade(float s);
