@@ -35,3 +35,10 @@ target_sources(jp_ui_test PRIVATE ui_test.cpp ${SRCS})
 target_include_directories(jp_ui_test PRIVATE ${R}/dsp ${R}/src)
 target_compile_definitions(jp_ui_test PRIVATE ${DEFS})
 target_link_libraries(jp_ui_test PRIVATE JPRenderData juce::juce_audio_utils juce::juce_recommended_config_flags)
+
+# the teaser's picture (tools/teaser): the panel filmed
+juce_add_console_app(jp_teaser PRODUCT_NAME "jp_teaser")
+target_sources(jp_teaser PRIVATE ${R}/tools/teaser/teaser_video.cpp ${SRCS})
+target_include_directories(jp_teaser PRIVATE ${R}/dsp ${R}/src)
+target_compile_definitions(jp_teaser PRIVATE ${DEFS})
+target_link_libraries(jp_teaser PRIVATE JPRenderData juce::juce_audio_utils juce::juce_recommended_config_flags)
