@@ -402,6 +402,92 @@ Image knob(float d, juce::uint32 seed, float scale)
     return img;
 }
 
+/* the JP-8080's knob: a black skirt with flutes all round, a pale grey cap on top (a soft dome, the lamp in it), the
+   gap between them dark; each one a shade different - the cap a little lighter or yellower, a little grime in the gap,
+   the flutes rubbed shiny on some. The pointer (white on the skirt, black on the cap) is drawn as it turns. */
+Image jpKnob(float d, juce::uint32 seed, float scale)
+{
+    juce::uint64 key = (7ull << 60) ^ ((juce::uint64)(int)(scale * 4) << 52) ^ ((juce::uint64)(int)(d * 10) << 32) ^ seed;
+    auto it = cache().find(key);
+    if (it != cache().end()) return it->second;
+    Rng rn(seed);
+    const float size = d + 30.0f;
+    Image img(Image::ARGB, (int)(size * scale), (int)(size * scale), true);
+    juce::Graphics g(img);
+    g.addTransform(juce::AffineTransform::scale(scale));
+    const float c = size * 0.5f, R = d * 0.5f, Rc = R * 0.62f;
+    const float lampA = -0.8f;                                   /* (the lamp: up and to the right) */
+    /* the shadow on the panel, away from the lamp */
+    for (int i = 0; i < 8; i++) {
+        float t = (float)i / 7.0f;
+        g.setColour(Colour::fromFloatRGBA(0, 0, 0, 0.13f * (1 - t)));
+        float rr = R + 1.0f + t * 9.0f;
+        g.fillEllipse(c - rr - 2.5f, c - rr + 3.5f, rr * 2, rr * 2);
+    }
+    /* the skirt: its outline fluted */
+    const int N = 32;
+    juce::Path skirt;
+    for (int k = 0; k <= 360; k++) {
+        float a = (float)k / 360.0f * 2.0f * PI;
+        float r = R * (0.965f + 0.035f * std::cos(a * (float)N));
+        if (k == 0) skirt.startNewSubPath(c + std::sin(a) * r, c - std::cos(a) * r);
+        else skirt.lineTo(c + std::sin(a) * r, c - std::cos(a) * r);
+    }
+    skirt.closeSubPath();
+    juce::ColourGradient side(Colour(0xff2c2d31), c + R * 0.6f, c - R * 0.7f, Colour(0xff040405), c - R * 0.6f, c + R * 0.8f, true);
+    g.setGradientFill(side); g.fillPath(skirt);
+    /* each flute's crest catches the lamp on the lamp's side */
+    const float shine = 0.75f + 0.5f * rn.next();
+    for (int k = 0; k < N; k++) {
+        float a = ((float)k + 0.5f) / (float)N * 2.0f * PI;
+        float facing = std::cos(a - (lampA + 2.0f * PI));
+        float lit = juce::jmax(0.0f, facing);
+        g.setColour(Colour::greyLevel(0.25f + 0.55f * lit * lit).withAlpha((0.18f + 0.55f * lit * lit) * shine));
+        g.drawLine(c + std::sin(a) * R * 0.70f, c - std::cos(a) * R * 0.70f, c + std::sin(a) * R * 0.97f, c - std::cos(a) * R * 0.97f, 1.1f);
+        g.setColour(Colour(0x70000000));
+        float a2 = a + PI / (float)N;
+        g.drawLine(c + std::sin(a2) * R * 0.72f, c - std::cos(a2) * R * 0.72f, c + std::sin(a2) * R * 0.96f, c - std::cos(a2) * R * 0.96f, 0.9f);
+    }
+    /* the skirt's top face (a flat ring), the gap before the cap */
+    juce::Path ring;
+    ring.addEllipse(c - R * 0.80f, c - R * 0.80f, R * 1.6f, R * 1.6f);
+    juce::ColourGradient top(Colour(0xff26272a), c + R * 0.5f, c - R * 0.6f, Colour(0xff09090a), c - R * 0.5f, c + R * 0.7f, false);
+    g.setGradientFill(top); g.fillPath(ring);
+    g.setColour(Colour(0x30ffffff)); g.drawEllipse(c - R * 0.80f, c - R * 0.80f, R * 1.6f, R * 1.6f, 0.7f);
+    g.setColour(Colour(0xff020203)); g.fillEllipse(c - Rc - 1.6f, c - Rc - 1.0f, (Rc + 1.6f) * 2, (Rc + 1.6f) * 2);
+    /* the cap: pale grey, a soft dome - lighter toward the lamp, its edge rolled */
+    float tone = 0.94f + 0.08f * rn.next(), warm = rn.next() * 0.03f;
+    Colour lite = Colour::fromFloatRGBA(0.86f * tone + warm, 0.87f * tone + warm * 0.6f, 0.88f * tone, 1.0f);
+    Colour dark = Colour::fromFloatRGBA(0.50f * tone + warm, 0.52f * tone, 0.55f * tone, 1.0f);
+    juce::ColourGradient cap(lite, c + Rc * 0.35f, c - Rc * 0.45f, dark, c - Rc * 0.75f, c + Rc * 0.85f, true);
+    g.setGradientFill(cap); g.fillEllipse(c - Rc, c - Rc, Rc * 2, Rc * 2);
+    juce::ColourGradient spec(Colour(0x90ffffff), c + Rc * 0.3f, c - Rc * 0.42f, Colour(0x00ffffff), c + Rc * 0.3f + Rc * 0.55f, c - Rc * 0.42f, true);
+    g.setGradientFill(spec); g.fillEllipse(c - Rc, c - Rc, Rc * 2, Rc * 2);
+    g.setColour(Colour(0x50000000)); g.drawEllipse(c - Rc + 0.5f, c - Rc + 0.5f, Rc * 2 - 1.0f, Rc * 2 - 1.0f, 1.0f);
+    g.setColour(Colour(0x60ffffff));
+    {
+        juce::Path rim; rim.addCentredArc(c, c, Rc - 1.2f, Rc - 1.2f, 0, -0.2f, 1.5f, true);
+        g.strokePath(rim, juce::PathStrokeType(0.8f));
+    }
+    /* use: grime in the gap, a fleck on the cap, the odd scratch in it */
+    for (int q = 0; q < 10; q++) {
+        float a = rn.next() * 2.0f * PI;
+        g.setColour(Colour(0xff2a2418).withAlpha(0.25f + 0.3f * rn.next()));
+        g.fillEllipse(c + std::sin(a) * (Rc + 1.2f) - 0.7f, c - std::cos(a) * (Rc + 1.2f) - 0.7f, 1.4f, 1.4f);
+    }
+    if (rn.next() > 0.55f) {
+        float a = rn.next() * 2.0f * PI, dd = rn.next() * Rc * 0.6f;
+        g.setColour(Colour(0x40000000)); g.fillEllipse(c + std::cos(a) * dd, c + std::sin(a) * dd, 1.2f, 1.0f);
+    }
+    if (rn.next() > 0.7f) {
+        float a = rn.next() * 2.0f * PI, dd = rn.next() * Rc * 0.5f, l = 3.0f + rn.next() * 4.0f;
+        g.setColour(Colour(0x35ffffff));
+        g.drawLine(c + std::cos(a) * dd, c + std::sin(a) * dd, c + std::cos(a) * dd + l, c + std::sin(a) * dd + l * 0.3f, 0.5f);
+    }
+    cache()[key] = img;
+    return img;
+}
+
 void powerButton(juce::Graphics &g, juce::Rectangle<float> r)
 {
     recess(g, r.expanded(3.0f), 4.0f, 3.5f);

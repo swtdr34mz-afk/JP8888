@@ -4,22 +4,22 @@
 #pragma once
 #include <juce_graphics/juce_graphics.h>
 
-/* The palette (Tom's "Bubblegum pop"): pink #FF69B4, teal #069494, white #FFFFFF, cyan #00F0FF. The body in the teal,
- * the sections dark (a teal-black), titles and the brand in pink, the print white, the display cyan, the LEDs pink. */
+/* The palette (after the JE-8086's, as Tom asked): a steel-blue body, near-black sections, orange titles and brand,
+ * light grey print, a green VFD, red LEDs, dark rubber keys. */
 namespace jp_theme {
 using juce::Colour;
 /* the body: the lacquer the sections sit in */
-const Colour BODY(0xff069494);
+const Colour BODY(0xff33465e);
 /* the sections: dark boxes printed on the body (a little of the lacquer's grain still shows through) */
-const Colour BOX(0xee0b1a1c), BOX_EDGE(0x4000f0ff);
+const Colour BOX(0xf0141318), BOX_EDGE(0x30ffffff);
 /* the print: the sections' titles, the labels, the group names and their lines, the scales */
-const Colour TITLE(0xffff69b4), PRINT(0xffffffff), SUB(0xffa8d8d8), GROUP(0xffff69b4), SCALE(0xffeaf6f6);
+const Colour TITLE(0xfff06d1a), PRINT(0xffe8eaec), SUB(0xffa3adb9), GROUP(0xffe8eaec), SCALE(0xffd8dce0);
 /* the brand on the body */
-const Colour BRAND(0xffff69b4), BRAND2(0xffffffff);
+const Colour BRAND(0xfff06d1a), BRAND2(0xffe8eaec);
 /* the keys (rubber) and their LEDs */
-const Colour KEY_TOP(0xff3e4447), KEY_BOTTOM(0xff15181a), LED(0xffff3d9e);
-/* the display: a cyan VFD behind smoked glass */
-const Colour VFD_BG(0xff020607), VFD_ON(0xff00f0ff), VFD_GLOW(0x4000f0ff), VFD_OFF(0x0c00f0ff);
-/* the fader page's small windows */
-const Colour WIN_TEXT(0xff00f0ff);
+const Colour KEY_TOP(0xff3a3c40), KEY_BOTTOM(0xff131416), LED(0xffff2a14);
+/* the display: a green VFD behind smoked glass */
+const Colour VFD_BG(0xff050806), VFD_ON(0xff6cf04c), VFD_GLOW(0x406cf04c), VFD_OFF(0x0c6cf04c);
+/* the fader page's small windows (the values in orange, as the JE's menus) */
+const Colour WIN_TEXT(0xfff06d1a);
 }

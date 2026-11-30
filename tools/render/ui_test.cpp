@@ -88,6 +88,14 @@ int main()
                         if (a.r.intersects(edge)) { std::printf("    %s crosses a frame (%.0f %.0f %.0f %.0f)\n", a.what.toRawUTF8(), f.getX(), f.getY(), f.getWidth(), f.getHeight()); clashes++; break; }
                     continue;
                 }
+                /* (a knob is round: a print in the corner of its square is beside it, not on it) */
+                auto roundHit = [](const jp_ui::PanelView::Box &k, const jp_ui::PanelView::Box &o) {
+                    auto c = k.r.getCentre(); float rad = k.r.getWidth() * 0.5f;
+                    float nx = juce::jlimit(o.r.getX(), o.r.getRight(), c.x), ny = juce::jlimit(o.r.getY(), o.r.getBottom(), c.y);
+                    return (nx - c.x) * (nx - c.x) + (ny - c.y) * (ny - c.y) < rad * rad;
+                };
+                bool ak = a.what.startsWith("knob "), bk = b.what.startsWith("knob ");
+                if ((ak && !bk) || (bk && !ak)) { if (!(ak ? roundHit(a, b) : roundHit(b, a))) continue; }
                 if (a.r.intersects(b.r)) {
                     auto in = a.r.getIntersection(b.r);
                     if (in.getWidth() < 0.5f || in.getHeight() < 0.5f) continue;

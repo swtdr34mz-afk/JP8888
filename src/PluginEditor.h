@@ -125,6 +125,7 @@ public:
     void mouseDown(const juce::MouseEvent &) override;
     juce::StringArray names;
     float rowH;
+    static constexpr float PAD = 14.0f;      /* (room round the rows for the LEDs' glow) */
 };
 
 /* the display: two lines of twenty characters, a VFD */

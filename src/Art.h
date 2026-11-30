@@ -32,7 +32,8 @@ void scratch(juce::Graphics &g, juce::Point<float> a, float angle, float length,
 void chip(juce::Graphics &g, juce::Rectangle<float> r, int corner, juce::uint32 seed);
 /* a scratch in glass: only where it catches the light */
 void glassScratch(juce::Graphics &g, juce::Point<float> a, juce::Point<float> b, float bend, juce::uint32 seed);
-juce::Image knob(float diameter, juce::uint32 seed, float scale);       /* a black knob (its line drawn as it turns) */
+juce::Image knob(float diameter, juce::uint32 seed, float scale);
+juce::Image jpKnob(float diameter, juce::uint32 seed, float scale);  /* the JP-8080's: fluted black skirt, pale grey cap */       /* a black knob (its line drawn as it turns) */
 void powerButton(juce::Graphics &g, juce::Rectangle<float> r);
 void jpKey(juce::Graphics &g, juce::Rectangle<float> r, bool down, juce::uint32 seed, juce::Colour top, juce::Colour bottom);
 void rubberButton(juce::Graphics &g, juce::Point<float> c, float r, float lit, bool down, juce::uint32 seed);

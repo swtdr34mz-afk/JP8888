@@ -124,19 +124,20 @@ Knob::Knob(Shell &s, std::function<int()> t, juce::String l, float d)
 void Knob::paint(juce::Graphics &g)
 {
     float sc = physScale(g);
-    auto img = jp_art::knob(diameter, seed, sc);
+    auto img = jp_art::jpKnob(diameter, seed, sc);
     float size = diameter + 30.0f;
     float ox = ((float)getWidth() - size) * 0.5f, oy = ((float)getHeight() - size) * 0.5f;
     g.drawImage(img, juce::Rectangle<float>(ox, oy, size, size));
-    /* the line: from near the middle to the edge of its top, white (a little worn on some) */
-    float c = (float)getWidth() * 0.5f, cy = (float)getHeight() * 0.5f, T = diameter * 0.5f * 0.8f;
+    /* the pointer, as on the JP: white on the skirt's top, black on the cap (a little worn on some) */
+    float c = (float)getWidth() * 0.5f, cy = (float)getHeight() * 0.5f, R = diameter * 0.5f, Rc = R * 0.62f;
     float a = (-0.75f + 1.5f * norm()) * PI;
     float sx = std::sin(a), syy = -std::cos(a);
-    float w = diameter > 90 ? 3.4f : 2.8f;
+    g.setColour(Colour(0xff151618));
+    g.drawLine(c + sx * Rc * 0.18f, cy + syy * Rc * 0.18f, c + sx * Rc * 0.9f, cy + syy * Rc * 0.9f, 2.6f);
     g.setColour(Colour(0x60000000));
-    g.drawLine(c + sx * T * 0.3f + 0.6f, cy + syy * T * 0.3f + 0.8f, c + sx * T * 0.95f + 0.6f, cy + syy * T * 0.95f + 0.8f, w + 0.6f);
-    g.setColour(Colour(0xfff1f0ea).withAlpha((seed % 5u) == 0 ? 0.82f : 0.97f));
-    g.drawLine(c + sx * T * 0.3f, cy + syy * T * 0.3f, c + sx * T * 0.95f, cy + syy * T * 0.95f, w);
+    g.drawLine(c + sx * R * 0.66f + 0.5f, cy + syy * R * 0.66f + 0.7f, c + sx * R * 0.97f + 0.5f, cy + syy * R * 0.97f + 0.7f, 3.4f);
+    g.setColour(Colour(0xfff2f1ec).withAlpha((seed % 5u) == 0 ? 0.8f : 0.97f));
+    g.drawLine(c + sx * R * 0.66f, cy + syy * R * 0.66f, c + sx * R * 0.97f, cy + syy * R * 0.97f, 2.8f);
 }
 void Knob::mouseDown(const juce::MouseEvent &e)
 {
@@ -167,15 +168,15 @@ void Knob::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetail
 void DataKnob::paint(juce::Graphics &g)
 {
     float sc = physScale(g);
-    auto img = jp_art::knob(diameter, 0xDA7Au, sc);
+    auto img = jp_art::jpKnob(diameter, 0xDA7Au, sc);
     float size = diameter + 30.0f;
     float ox = ((float)getWidth() - size) * 0.5f, oy = ((float)getHeight() - size) * 0.5f;
     g.drawImage(img, juce::Rectangle<float>(ox, oy, size, size));
-    float c = (float)getWidth() * 0.5f, cy = (float)getHeight() * 0.5f, T = diameter * 0.5f * 0.8f;
-    /* (an encoder: a finger dimple, not a line) */
-    float dx = std::sin(angle) * T * 0.6f, dy = -std::cos(angle) * T * 0.6f;
-    g.setColour(Colour(0xff050506)); g.fillEllipse(c + dx - 7.0f, cy + dy - 7.0f, 14.0f, 14.0f);
-    g.setColour(Colour(0x30ffffff)); g.drawEllipse(c + dx - 7.0f, cy + dy - 6.4f, 14.0f, 14.0f, 0.8f);
+    float c = (float)getWidth() * 0.5f, cy = (float)getHeight() * 0.5f, R = diameter * 0.5f;
+    /* (an encoder: a finger dimple in the cap, not a pointer) */
+    float dx = std::sin(angle) * R * 0.38f, dy = -std::cos(angle) * R * 0.38f;
+    g.setColour(Colour(0x70000000)); g.fillEllipse(c + dx - 6.0f, cy + dy - 6.0f, 12.0f, 12.0f);
+    g.setColour(Colour(0x50ffffff)); g.drawEllipse(c + dx - 6.0f, cy + dy - 5.2f, 12.0f, 12.0f, 0.8f);
 }
 void DataKnob::step(int d, bool fine)
 {
@@ -228,9 +229,10 @@ void LedList::paint(juce::Graphics &g)
     auto f = Fonts::get().print(18.0f);
     g.setFont(f);
     for (int i = 0; i < names.size(); i++) {
-        float y = rowH * 0.5f + rowH * (float)i;
-        jp_art::led(g, { 10.0f, y }, 5.0f, jp_theme::LED, i == sel ? 1.0f : 0.0f);
-        auto r = juce::Rectangle<float>(26.0f, y - rowH * 0.5f, (float)getWidth() - 26.0f, rowH);
+        float y = PAD + rowH * 0.5f + rowH * (float)i;
+        /* (the LED well inside: its glow is never cut off at the list's edge) */
+        jp_art::led(g, { 18.0f, y }, 5.0f, jp_theme::LED, i == sel ? 1.0f : 0.0f);
+        auto r = juce::Rectangle<float>(34.0f, y - rowH * 0.5f, (float)getWidth() - 34.0f, rowH);
         g.setColour(Colour(0x30000000)); g.drawText(names[i], r.translated(0.6f, 0.8f), juce::Justification::centredLeft, false);
         g.setColour(jp_theme::PRINT.withAlpha(i == sel ? 1.0f : 0.82f)); g.drawText(names[i], r, juce::Justification::centredLeft, false);
     }
@@ -238,7 +240,7 @@ void LedList::paint(juce::Graphics &g)
 void LedList::mouseDown(const juce::MouseEvent &e)
 {
     if (hostMenu(e)) return;
-    int i = juce::jlimit(0, names.size() - 1, (int)(e.position.y / rowH));
+    int i = juce::jlimit(0, names.size() - 1, (int)((e.position.y - PAD) / rowH));
     begin(); setValue((float)i); end();
     repaint();
 }
