@@ -1,8 +1,9 @@
 # JP8888
 
 A polyphonic synthesizer by **swtdr34mz**, in the spirit of the Roland JP-8080 and its "Analog Modeling" – the
-SUPER SAW, the FEEDBACK OSC, TRI MOD, the thirteen multi-effects and the arpeggio with its beat patterns, on a
-metallic-blue rack front with a knob or key for every function.
+SUPER SAW, the FEEDBACK OSC, TRI MOD, the thirteen multi-effects and the arpeggio with its beat patterns, laid out
+like the JP-8080's rack front (envelopes, cutoff and resonance on faders) in steel blue, black and orange, with the
+JP's own knobs (fluted black skirt, pale grey cap) - a knob, fader or key for every function.
 VST3 for Windows, VST3 / AU / Standalone for the Mac (with an installer), VST3 / LV2 / Standalone for Linux.
 
 ![JP8888](docs/panel.jpg)
