@@ -391,7 +391,7 @@ std::vector<PanelView::Box> PanelView::boxes() const
 }
 
 /* --------------------------------------------------------------------------------- the face --- */
-static juce::Image makeCoat(float s, const std::atomic<bool> *abort, juce::Rectangle<float> part = {})
+static juce::Image makeCoat(float s, const std::atomic<bool> *abort, const std::vector<jp_art::Zone> &zones, juce::Rectangle<float> part = {})
 {
     /* where hands go: the cutoff, the patch keys and VALUE, OSC 1's knobs, the delay; fingerprints near them, never on a
        knob (the knobs are drawn over the coat) */
@@ -400,7 +400,7 @@ static juce::Image makeCoat(float s, const std::atomic<bool> *abort, juce::Recta
     /* (fingerprints on the body, where hands reach past the boxes: between them, at the edges) */
     std::vector<jp_art::Print> prints = { { { 1500, 618 }, 8.5f, 0.4f, 11 }, { { 1800, 1006 }, 8.0f, -0.3f, 12 }, { { 520, 150 }, 8.0f, 1.2f, 13 },
                                           { { 2318, 760 }, 8.5f, 0.1f, 14 }, { { 640, 1305 }, 8.0f, -0.6f, 16 }, { { 1103, 900 }, 9.0f, 0.8f, 15 } };
-    return jp_art::paint((int)PanelView::W, (int)PanelView::H, s, BODY, 0x8080u, jp_art::LAMP, wear, prints, abort, 0.85f, 0.35f, part);
+    return jp_art::paint((int)PanelView::W, (int)PanelView::H, s, BODY, 0x8080u, jp_art::LAMP, wear, prints, abort, 0.85f, 0.35f, part, &zones);
 }
 
 void PanelView::composeFace(float s)
@@ -414,7 +414,7 @@ void PanelView::composeFace(float s)
 
 void PanelView::renderFaceNow(float s)
 {
-    if (coatImg == nullptr || coatScale < s - 0.01f) { delete coatImg; coatImg = new juce::Image(makeCoat(s, nullptr)); coatScale = s; }
+    if (coatImg == nullptr || coatScale < s - 0.01f) { delete coatImg; coatImg = new juce::Image(makeCoat(s, nullptr, zones())); coatScale = s; }
     composeFace(s);
 }
 
@@ -424,8 +424,8 @@ void PanelView::startUpgrade(float s)
     delete upgraded.exchange(nullptr);
     upgrading = true;
     upgradedScale = s;
-    upgrader = std::thread([this, s] {
-        auto *im = new juce::Image(makeCoat(s, &abortUpgrade));
+    upgrader = std::thread([this, s, z = zones()] {
+        auto *im = new juce::Image(makeCoat(s, &abortUpgrade, z));
         if (abortUpgrade.load() || !im->isValid()) { delete im; return; }
         delete upgraded.exchange(im);
     });
@@ -464,12 +464,9 @@ void PanelView::paintFace(juce::Graphics &g, const juce::Image &coat, juce::Rect
     /* the sections: dark boxes printed on the body, their edge catching a little light; the display's window */
     for (auto &f : frames) {
         if (f.kind == 0) {
+            /* (the box itself is ink in the coat - see zones(); here only the ink's thin edge catching the light) */
             auto r = f.r;
-            g.setColour(Colour(0x40000000)); g.fillRoundedRectangle(r.translated(0.8f, 1.4f), 9.0f);
-            g.setColour(BOX); g.fillRoundedRectangle(r, 9.0f);
-            juce::ColourGradient sheen(Colour(0x12ffffff), r.getX(), r.getY(), Colour(0x00ffffff), r.getX(), r.getY() + 60.0f, false);
-            g.setGradientFill(sheen); g.fillRoundedRectangle(r, 9.0f);
-            g.setColour(BOX_EDGE); g.drawRoundedRectangle(r.reduced(0.6f), 9.0f, 1.0f);
+            g.setColour(BOX_EDGE); g.drawRoundedRectangle(r.reduced(0.6f), 9.0f, 0.8f);
         } else if (f.kind == 2) {
             jp_art::recess(g, f.r, 5.0f, 5.0f);
             g.setColour(Colour(0xff030405)); g.fillRoundedRectangle(f.r, 5.0f);
@@ -551,7 +548,7 @@ void PanelView::paint(juce::Graphics &g)
     const float need = juce::jlimit(1.0f, 2.5f, std::ceil(full * 2.0f) / 2.0f);
     if (!face.isValid()) {
         float s0 = juce::jmin(need, 1.0f);
-        if (coatImg == nullptr || coatScale < s0 - 0.01f) { delete coatImg; coatImg = new juce::Image(makeCoat(s0, nullptr)); coatScale = s0; }
+        if (coatImg == nullptr || coatScale < s0 - 0.01f) { delete coatImg; coatImg = new juce::Image(makeCoat(s0, nullptr, zones())); coatScale = s0; }
         composeFace(coatScale);
     }
     if (need > faceScale + 0.01f && !upgrading && !sharp.moving) {
@@ -562,10 +559,21 @@ void PanelView::paint(juce::Graphics &g)
     sharp.draw(g, density, faceScale, [this](juce::Graphics &zg, float zd) {
         /* the shown section's coat made anew at its size (the grain, the oil, the dust where they are on the whole) */
         auto part = sharp.r.expanded(4.0f).getIntersection({ 0, 0, W, H });
-        auto coat = makeCoat(juce::jmin(zd, 3.5f), nullptr, part);
+        auto coat = makeCoat(juce::jmin(zd, 3.5f), nullptr, zones(), part);
         paintFace(zg, coat, part);
     });
 }
+
+/* the section boxes, as printed into the coat */
+std::vector<jp_art::Zone> PanelView::zones() const
+{
+    std::vector<jp_art::Zone> z;
+    for (auto &f : frames) if (f.kind == 0) z.push_back({ f.r, 9.0f, BOX, 1.12f });
+    return z;
+}
+
+/* the room's light over all of it - the knobs, faders and keys included (a section under the zoom too) */
+void PanelView::paintOverChildren(juce::Graphics &g) { jp_art::roomLight(g, { 0, 0, W, H }, jp_art::LAMP); }
 
 void PanelView::tick()
 {

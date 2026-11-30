@@ -259,7 +259,9 @@ void Palette::paint(juce::Graphics &g)
         for (size_t k = 0; k < bands.size(); k += 3) wear.push_back(bands[k].r.reduced(bands[k].r.getWidth() * 0.3f, 60.0f));
         for (size_t k = 1; k < bands.size(); k += 4)
             prints.push_back({ { bands[k].r.getCentreX() + 30.0f, bands[k].r.getBottom() - 30.0f }, 8.5f, 0.3f * (float)k, (juce::uint32)(40 + k) });
-        auto coat = jp_art::paint((int)w, (int)h, sc, C_COAT, 0x7B3u, jp_art::LAMP, wear, prints, nullptr, 0.85f, 0.3f);
+        std::vector<jp_art::Zone> zones;
+        for (auto &bd : bands) zones.push_back({ bd.r.reduced(3.0f), 9.0f, jp_theme::BOX, 1.12f });
+        auto coat = jp_art::paint((int)w, (int)h, sc, C_COAT, 0x7B3u, jp_art::LAMP, wear, prints, nullptr, 0.85f, 0.3f, {}, &zones);
         bg = juce::Image(juce::Image::RGB, (int)std::lround(w * sc), (int)std::lround(h * sc), false);
         juce::Graphics b(bg);
         b.addTransform(juce::AffineTransform::scale(sc));
@@ -290,9 +292,7 @@ void Palette::paint(juce::Graphics &g)
         /* the sections: printed white lines, their names */
         for (auto &bd : bands) {
             auto r = bd.r.reduced(3.0f);
-            b.setColour(Colour(0x40000000)); b.fillRoundedRectangle(r.translated(0.8f, 1.4f), 9.0f);
-            b.setColour(jp_theme::BOX); b.fillRoundedRectangle(r, 9.0f);
-            b.setColour(jp_theme::BOX_EDGE); b.drawRoundedRectangle(r.reduced(0.6f), 9.0f, 1.0f);
+            b.setColour(jp_theme::BOX_EDGE); b.drawRoundedRectangle(r.reduced(0.6f), 9.0f, 0.8f);
             auto f = Fonts::get().heading(26.0f).withExtraKerningFactor(0.06f);
             b.setFont(f);
             b.setColour(jp_theme::TITLE); b.drawSingleLineText(bd.title, (int)(r.getX() + 18), (int)(r.getY() + 36));
@@ -349,6 +349,8 @@ void Palette::paint(juce::Graphics &g)
     }
     g.drawImage(bg, { 0, 0, w, h });
 }
+
+void Palette::paintOverChildren(juce::Graphics &g) { jp_art::roomLight(g, { 0, 0, w, h }, jp_art::LAMP); }
 
 void Palette::tick()
 {

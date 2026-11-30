@@ -62,7 +62,7 @@ inline float peel(float fx, float fy, juce::uint32 seed)
 
 Image paint(int w, int h, float scale, Colour base, juce::uint32 seed, Light L,
             const std::vector<juce::Rectangle<float>> &wear, const std::vector<Print> &prints, const std::atomic<bool> *abort,
-            float grain, float flake, juce::Rectangle<float> part)
+            float grain, float flake, juce::Rectangle<float> part, const std::vector<Zone> *zones)
 {
     /* (part: only that piece of the w x h coat, at this scale - the same grain, oil and dust as the whole has there) */
     const float px0 = part.isEmpty() ? 0.0f : part.getX(), py0 = part.isEmpty() ? 0.0f : part.getY();
@@ -93,6 +93,16 @@ Image paint(int w, int h, float scale, Colour base, juce::uint32 seed, Light L,
                     pol = std::max(pol, 1.0f - smooth(0.0f, 40.0f, std::sqrt(dx * dx + dy * dy)));
                 }
                 if (pol > 0) pol *= 0.5f * vnoise(fx * 0.05f, fy * 0.05f, seed + 5) + 0.25f * vnoise(fx * 0.2f, fy * 0.2f, seed + 6);
+                /* printed here? (a rounded box; its edge soft by half a pixel) */
+                float zin = 0.0f; const Zone *zone = nullptr;
+                if (zones)
+                    for (auto &z : *zones) {
+                        float hx2 = z.r.getWidth() * 0.5f - z.radius, hy2 = z.r.getHeight() * 0.5f - z.radius;
+                        float qx = std::abs(fx - z.r.getCentreX()) - hx2, qy = std::abs(fy - z.r.getCentreY()) - hy2;
+                        float ox = std::max(qx, 0.0f), oy = std::max(qy, 0.0f);
+                        float dist = std::sqrt(ox * ox + oy * oy) + std::min(std::max(qx, qy), 0.0f) - z.radius;
+                        if (dist < e) { zin = juce::jlimit(0.0f, 1.0f, 0.5f - dist / (2.0f * e)); zone = &z; break; }
+                    }
                 float amp = 0.055f * grain * (1.0f - 0.65f * pol);
                 float h0 = peel(fx, fy, seed);
                 float hx = (peel(fx + e, fy, seed) - h0) / e, hy = (peel(fx, fy + e, seed) - h0) / e;
@@ -103,6 +113,8 @@ Image paint(int w, int h, float scale, Colour base, juce::uint32 seed, Light L,
                 float gloss = 0.5f * vnoise(gu * 0.012f, gv * 0.017f, seed + 21) + 0.3f * vnoise(gu * 0.031f + 7.3f, gv * 0.029f, seed + 22)
                             + 0.2f * vnoise(gu * 0.083f, gv * 0.077f + 3.1f, seed + 23);
                 gloss = 0.3f + 0.6f * smooth(0.25f, 0.8f, gloss) + 0.5f * pol;
+                /* (the ink is smooth and even: its sheen a soft, steady reflection - no clouds in it) */
+                if (zone) gloss = (gloss + (0.62f - gloss) * 0.85f * zin) * (1.0f + (zone->gloss - 1.0f) * zin);
                 float oil = 0, dark = 0;
                 for (auto &pr : prints) {
                     float dx = fx - pr.at.x, dy = fy - pr.at.y;
@@ -132,19 +144,24 @@ Image paint(int w, int h, float scale, Colour base, juce::uint32 seed, Light L,
                 float slow = (vnoise(fx * 0.006f, fy * 0.006f, seed + 3) - 0.5f) * 0.05f;
                 float k = (0.6f + 0.5f * diff * att) * (1.0f + slow - dark) + (h0 - 0.5f) * 0.04f;
                 /* the metallic flake in the lacquer: each speck tilted its own way, a few catch the lamp */
-                if (flake > 0.0f) {
+                if (flake > 0.0f && zin < 0.99f) {
                     int cx = (int)std::floor(fx * 1.6f), cy = (int)std::floor(fy * 1.6f);
                     juce::uint32 hh = hash2(cx, cy, seed + 77);
                     float tx = (hf(hh) - 0.5f) * 0.9f, ty = (hf(hh * 2654435761u) - 0.5f) * 0.9f;
                     V3 nf = norm3({ n.x + tx, n.y + ty, n.z });
                     float fl = std::max(0.0f, dot3(nf, hv));
-                    spec += flake * (0.25f + 0.75f * gloss) * std::pow(fl, 90.0f) * att * 0.9f;
-                    k += flake * (hf(hh * 7u) - 0.5f) * 0.05f;
+                    spec += (1.0f - zin) * flake * (0.25f + 0.75f * gloss) * std::pow(fl, 90.0f) * att * 0.9f;
+                    k += (1.0f - zin) * flake * (hf(hh * 7u) - 0.5f) * 0.05f;
                 }
                 float s255 = spec * 255.0f;
                 px[(size_t)(y - y0) * (size_t)W + (size_t)x] = juce::PixelRGB();
                 auto &q = px[(size_t)(y - y0) * (size_t)W + (size_t)x];
-                q.setARGB(255, c8(br * k + s255), c8(bg * k + s255 * 0.96f), c8(bb * k + s255 * 0.88f));   /* (a warm lamp) */
+                float cr = br, cg = bg, cb = bb;
+                if (zone) {
+                    float a = zin * zone->c.getFloatAlpha();
+                    cr += (zone->c.getFloatRed() * 255 - cr) * a; cg += (zone->c.getFloatGreen() * 255 - cg) * a; cb += (zone->c.getFloatBlue() * 255 - cb) * a;
+                }
+                q.setARGB(255, c8(cr * k + s255), c8(cg * k + s255 * 0.96f), c8(cb * k + s255 * 0.88f));   /* (a warm lamp) */
             }
         }
     };
@@ -190,6 +207,25 @@ Image paint(int w, int h, float scale, Colour base, juce::uint32 seed, Light L,
         }
     }
     return img;
+}
+
+void roomLight(juce::Graphics &g, juce::Rectangle<float> area, Light L)
+{
+    /* the pool of the lamp's light (warm), where it is */
+    {
+        juce::ColourGradient pool(Colour(0x22fff4e0), L.lx, juce::jmax(area.getY(), L.ly + 200.0f), Colour(0x00fff4e0), L.lx - 1500.0f, L.ly + 1400.0f, true);
+        g.setGradientFill(pool); g.fillRect(area);
+    }
+    /* falling off: the far side darker (bottom left), the edges of the face a little */
+    {
+        juce::ColourGradient fall(Colour(0x00000000), L.lx, L.ly + 300.0f, Colour(0x48000000), area.getX(), area.getBottom(), false);
+        g.setGradientFill(fall); g.fillRect(area);
+        const float e = 90.0f;
+        juce::ColourGradient l(Colour(0x22000000), area.getX(), 0, Colour(0x00000000), area.getX() + e, 0, false);
+        g.setGradientFill(l); g.fillRect(area.withWidth(e));
+        juce::ColourGradient b(Colour(0x00000000), 0, area.getBottom() - e, Colour(0x26000000), 0, area.getBottom(), false);
+        g.setGradientFill(b); g.fillRect(area.withTop(area.getBottom() - e));
+    }
 }
 
 /* ----------------------------------------------------------------------- hardware details --- */

@@ -16,10 +16,16 @@ struct Light { float lx, ly, lz, vx, vy, vz; };          /* the lamp and the eye
 extern const Light LAMP;
 
 /* the lacquer (with its dust, under every control); flake: how much metal is in it */
+/* zones: areas printed in another colour (the JP's dark section boxes) - the ink lies in the same coat, so the
+   grain, the lamp's reflection, the oil and the dust are there too; under the ink no flake shows */
+struct Zone { juce::Rectangle<float> r; float radius; juce::Colour c; float gloss; };
 juce::Image paint(int w, int h, float scale, juce::Colour base, juce::uint32 seed, Light light,
                   const std::vector<juce::Rectangle<float>> &wear, const std::vector<Print> &prints,
                   const std::atomic<bool> *abort = nullptr, float grain = 1.0f, float flake = 0.0f,
-                  juce::Rectangle<float> part = {});
+                  juce::Rectangle<float> part = {}, const std::vector<Zone> *zones = nullptr);
+/* the room's light over the whole face (the knobs and keys too): brighter under the lamp, falling off toward the
+   corners - drawn over everything, at its size */
+void roomLight(juce::Graphics &g, juce::Rectangle<float> area, Light light);
 void releaseCaches();
 
 void screw(juce::Graphics &g, juce::Point<float> c, float r, juce::uint32 seed, bool black = true);

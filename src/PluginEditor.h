@@ -15,6 +15,7 @@
 #pragma once
 #include "PluginProcessor.h"
 #include "SectionZoom.h"
+#include "Art.h"
 #include <thread>
 #include <atomic>
 #include <functional>
@@ -149,6 +150,8 @@ public:
     explicit PanelView(Shell &s);
     ~PanelView() override;
     void paint(juce::Graphics &) override;
+    void paintOverChildren(juce::Graphics &) override;
+    std::vector<jp_art::Zone> zones() const;
     void renderFaceNow(float scale);
     float width() const { return W; }
     float height() const { return H; }
@@ -244,6 +247,7 @@ public:
     explicit Palette(Shell &s);
     void layout(float width, float height);
     void paint(juce::Graphics &) override;
+    void paintOverChildren(juce::Graphics &) override;
     void tick();
     Vfd vfd;                                 /* (the same display as the panel's) */
     Button back;                             /* PANEL: the panel again */

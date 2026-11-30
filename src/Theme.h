@@ -11,7 +11,7 @@ using juce::Colour;
 /* the body: the lacquer the sections sit in */
 const Colour BODY(0xff33465e);
 /* the sections: dark boxes printed on the body (a little of the lacquer's grain still shows through) */
-const Colour BOX(0xf0141318), BOX_EDGE(0x30ffffff);
+const Colour BOX(0xfa09090c), BOX_EDGE(0x26ffffff);
 /* the print: the sections' titles, the labels, the group names and their lines, the scales */
 const Colour TITLE(0xfff06d1a), PRINT(0xffe8eaec), SUB(0xffa3adb9), GROUP(0xffe8eaec), SCALE(0xffd8dce0);
 /* the brand on the body */
