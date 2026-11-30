@@ -20,7 +20,7 @@ namespace {
 constexpr float PI = 3.14159265f;
 constexpr float EAR = 78.0f, X0 = EAR + 10.0f, X1 = PanelView::W - EAR - 10.0f, G = 6.0f;
 constexpr float R1 = 20.0f, H1 = 230.0f, R2 = R1 + H1 + G, H2 = 360.0f, R3 = R2 + H2 + G, H3 = 380.0f, R4 = R3 + H3 + G, H4 = 264.0f;
-constexpr float KD = 72.0f;                      /* the knobs */
+constexpr float KD = 80.0f;                      /* the knobs (big, as on the JP) */
 constexpr float LS = 21.0f;                      /* the print under the knobs, faders and keys */
 juce::Image *coatImg = nullptr;
 float coatScale = 0;
@@ -84,8 +84,9 @@ PFader *PanelView::fader(int p, const juce::String &label, float x, float y, flo
     auto *f = new PFader(shell, [p] { return p; }, label);
     owned.emplace_back(f); addAndMakeVisible(f); controls.push_back(f);
     place(f, { (int)std::lround(x - 35.0f), (int)std::lround(y - 16.0f), 70, (int)std::lround(h + 32.0f) });
-    slots.push_back(f->track().translated((float)f->getX(), (float)f->getY()).expanded(0.0f, 6.0f));
-    if (label.isNotEmpty()) text(x, y - 32.0f, label, LS, PRINT);
+    f->capScale = 1.35f;
+    slots.push_back(f->track().translated((float)f->getX(), (float)f->getY()).expanded(4.0f, 8.0f));
+    if (label.isNotEmpty()) text(x, y - 40.0f, label, LS, PRINT);
     return f;
 }
 
@@ -290,8 +291,8 @@ void PanelView::build()
         withParam(button("mono", x + 60, y + 160, "mono", toggle(P_MONO), onoff(P_MONO)), P_MONO);
         withParam(button("legato", x + 150, y + 160, "legato", toggle(P_LEGATO), onoff(P_LEGATO)), P_LEGATO);
         withParam(button("unison", x + 240, y + 160, "unison", toggle(P_UNISON), onoff(P_UNISON)), P_UNISON);
-        knob([] { return P_UNI_DETUNE; }, "detune", x + 350, y + 160, KD);
-        knob([] { return P_BEND; }, "bend", x + 462, y + 160, KD, false, 25);
+        knob([] { return P_UNI_DETUNE; }, "detune", x + 338, y + 160, KD);
+        knob([] { return P_BEND; }, "bend", x + 452, y + 160, KD, false, 25);
 
         x += 520 + G;
         section({ x, y, 200, H4 }, "VOLUME");
@@ -335,10 +336,10 @@ void PanelView::build()
         }), P_ARP_ON);
         withParam(button("arp hold", x + 136, y + 160, "hold", toggle(P_ARP_HOLD), onoff(P_ARP_HOLD)), P_ARP_HOLD);
         withParam(button("arp sync", x + 216, y + 160, "host sync", toggle(P_ARP_SYNC), onoff(P_ARP_SYNC), 19.0f), P_ARP_SYNC);
-        knob([] { return P_ARP_TEMPO; }, "tempo", x + 318, y + 160, KD);
+        knob([] { return P_ARP_TEMPO; }, "tempo", x + 312, y + 160, KD);
         knob([] { return P_ARP_MODE; }, "mode", x + 426, y + 160, KD, false, NAM);
-        knob([] { return P_ARP_RANGE; }, "range", x + 534, y + 160, KD, false, 4);
-        knob([] { return P_ARP_BEAT; }, "beat", x + 642, y + 160, KD, false, JP_NBEAT);
+        knob([] { return P_ARP_RANGE; }, "range", x + 540, y + 160, KD, false, 4);
+        knob([] { return P_ARP_BEAT; }, "beat", x + 654, y + 160, KD, false, JP_NBEAT);
     }
     /* the line along the bottom, the maker's plaque at its right */
     {
@@ -385,7 +386,7 @@ std::vector<PanelView::Box> PanelView::boxes() const
     for (auto *c : controls)
         if (auto *f = dynamic_cast<PFader *>(c)) {
             auto t = f->track().translated((float)f->getX(), (float)f->getY());
-            v.push_back({ { t.getCentreX() - 26.0f, t.getY() - 22.0f, 52.0f, t.getHeight() + 44.0f }, "fader " + f->label, 1 });
+            v.push_back({ { t.getCentreX() - 26.0f * f->capScale, t.getY() - 22.0f * f->capScale, 52.0f * f->capScale, t.getHeight() + 44.0f * f->capScale }, "fader " + f->label, 1 });
         }
     return v;
 }
@@ -478,7 +479,7 @@ void PanelView::paintFace(juce::Graphics &g, const juce::Image &coat, juce::Rect
     {
         juce::Random rnd(0x5107u);
         for (auto &sl : slots) {
-            jp_art::recess(g, sl.expanded(2.5f, 1.5f), 3.0f, 3.0f);
+            jp_art::recess(g, sl.expanded(2.0f, 1.5f), 2.0f, 3.0f);
             jp_art::sliderSlot(g, sl);
             const float worn = 0.55f + 0.45f * rnd.nextFloat();
             for (int q = 0; q <= 10; q++) {
@@ -486,7 +487,7 @@ void PanelView::paintFace(juce::Graphics &g, const juce::Image &coat, juce::Rect
                 float len = (q % 5 == 0) ? 12.0f : 7.0f;
                 float a = (q >= 3 && q <= 7) ? worn * (0.75f + 0.25f * rnd.nextFloat()) : 0.9f + 0.1f * rnd.nextFloat();
                 g.setColour(SCALE.withAlpha(a * 0.85f));
-                g.drawLine(sl.getX() - 8.0f - len, yy, sl.getX() - 8.0f, yy, (q % 5 == 0) ? 1.8f : 1.2f);
+                g.drawLine(sl.getX() - 16.0f - len, yy, sl.getX() - 16.0f, yy, (q % 5 == 0) ? 2.0f : 1.4f);
             }
             g.setColour(Colour(0x24301e08)); g.fillEllipse(sl.getCentreX() - 4.0f, sl.getBottom() - 6.0f, 8.0f, 5.0f);
         }
@@ -499,11 +500,10 @@ void PanelView::paintFace(juce::Graphics &g, const juce::Image &coat, juce::Rect
         for (int q = 0; q < n; q++) {
             float t = n > 1 ? (float)q / (float)(n - 1) : 0.5f;
             float a = (-0.75f + 1.5f * t) * PI;
-            bool major = q == 0 || q == n - 1 || (d.centre && n == 21 && q == 10) || (n == 21 && q % 5 == 0);
-            float r0 = d.r, r1 = d.r + (major ? 11.0f : 7.0f);
+            bool major = q == 0 || q == n - 1 || (d.centre && n == 21 && q == 10);
+            float r0 = d.r + 1.0f, r1 = d.r + (major ? 11.0f : 7.0f);
             float sx = std::sin(a), sy = -std::cos(a);
-            g.setColour(Colour(0x50000000)); g.drawLine(d.c.x + sx * r0 + 0.5f, d.c.y + sy * r0 + 0.7f, d.c.x + sx * r1 + 0.5f, d.c.y + sy * r1 + 0.7f, major ? 2.2f : 1.6f);
-            g.setColour(SCALE); g.drawLine(d.c.x + sx * r0, d.c.y + sy * r0, d.c.x + sx * r1, d.c.y + sy * r1, major ? 2.2f : 1.6f);
+            g.setColour(SCALE); g.drawLine(d.c.x + sx * r0, d.c.y + sy * r0, d.c.x + sx * r1, d.c.y + sy * r1, major ? 2.0f : 1.3f);
         }
     }
     /* the print: white ink on the lacquer, a hair of shadow */
@@ -568,7 +568,7 @@ void PanelView::paint(juce::Graphics &g)
 std::vector<jp_art::Zone> PanelView::zones() const
 {
     std::vector<jp_art::Zone> z;
-    for (auto &f : frames) if (f.kind == 0) z.push_back({ f.r, 9.0f, BOX, 1.12f });
+    for (auto &f : frames) if (f.kind == 0) z.push_back({ f.r, 7.0f, BOX, 0.8f });
     return z;
 }
 

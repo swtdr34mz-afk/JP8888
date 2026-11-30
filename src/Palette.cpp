@@ -42,7 +42,8 @@ void PFader::paint(juce::Graphics &g)
     /* no two caps sit quite the same: a hair to one side, one or two a little tilted, the grip of some rubbed shiny */
     const float jx = ((float)(hs % 7u) - 3.0f) * 0.25f, tilt = (hs % 9u == 0) ? ((hs >> 8) % 2u ? 0.03f : -0.025f) : 0.0f;
     auto img = jp_art::cap(hs, sc, (float)getX() + t.getCentreX(), (float)getY() + t.getCentreY());
-    juce::Rectangle<float> cr(t.getCentreX() - jp_art::CAP_CX + jx, y - jp_art::CAP_CY, jp_art::CAP_W, jp_art::CAP_H);
+    const float cs = capScale;
+    juce::Rectangle<float> cr(t.getCentreX() + (jx - jp_art::CAP_CX) * cs, y - jp_art::CAP_CY * cs, jp_art::CAP_W * cs, jp_art::CAP_H * cs);
     juce::Graphics::ScopedSaveState ss(g);
     if (tilt != 0.0f) g.addTransform(juce::AffineTransform::rotation(tilt, cr.getCentreX(), cr.getCentreY()));
     g.drawImage(img, cr, juce::RectanglePlacement::stretchToFit);

@@ -45,7 +45,7 @@ void releaseCaches() { cache().clear(); }
 
 /* -------------------------------------------------------------------------------- the coat --- */
 /* the lamp: over the panel's top right, a little in front of it; the eye: in front of the middle */
-const Light LAMP = { 1880.0f, -140.0f, 760.0f, 1200.0f, 600.0f, 2700.0f };
+const Light LAMP = { -900.0f, -1300.0f, 3200.0f, 1300.0f, 900.0f, 3400.0f };   /* (daylight from a window: up, left, far) */
 
 namespace {
 struct V3 { float x, y, z; };
@@ -112,9 +112,9 @@ Image paint(int w, int h, float scale, Colour base, juce::uint32 seed, Light L,
                 float gu = fx * 0.8f + fy * 0.6f, gv = -fx * 0.6f + fy * 0.8f;
                 float gloss = 0.5f * vnoise(gu * 0.012f, gv * 0.017f, seed + 21) + 0.3f * vnoise(gu * 0.031f + 7.3f, gv * 0.029f, seed + 22)
                             + 0.2f * vnoise(gu * 0.083f, gv * 0.077f + 3.1f, seed + 23);
-                gloss = 0.3f + 0.6f * smooth(0.25f, 0.8f, gloss) + 0.5f * pol;
+                gloss = 0.42f + 0.22f * smooth(0.25f, 0.8f, gloss) + 0.45f * pol;   /* (satin: even, a little smoother here and there) */
                 /* (the ink is smooth and even: its sheen a soft, steady reflection - no clouds in it) */
-                if (zone) gloss = (gloss + (0.62f - gloss) * 0.85f * zin) * (1.0f + (zone->gloss - 1.0f) * zin);
+                if (zone) gloss = (gloss + (0.5f - gloss) * 0.85f * zin) * (1.0f + (zone->gloss - 1.0f) * zin);
                 float oil = 0, dark = 0;
                 for (auto &pr : prints) {
                     float dx = fx - pr.at.x, dy = fy - pr.at.y;
@@ -211,21 +211,12 @@ Image paint(int w, int h, float scale, Colour base, juce::uint32 seed, Light L,
 
 void roomLight(juce::Graphics &g, juce::Rectangle<float> area, Light L)
 {
-    /* the pool of the lamp's light (warm), where it is */
-    {
-        juce::ColourGradient pool(Colour(0x22fff4e0), L.lx, juce::jmax(area.getY(), L.ly + 200.0f), Colour(0x00fff4e0), L.lx - 1500.0f, L.ly + 1400.0f, true);
-        g.setGradientFill(pool); g.fillRect(area);
-    }
-    /* falling off: the far side darker (bottom left), the edges of the face a little */
-    {
-        juce::ColourGradient fall(Colour(0x00000000), L.lx, L.ly + 300.0f, Colour(0x48000000), area.getX(), area.getBottom(), false);
-        g.setGradientFill(fall); g.fillRect(area);
-        const float e = 90.0f;
-        juce::ColourGradient l(Colour(0x22000000), area.getX(), 0, Colour(0x00000000), area.getX() + e, 0, false);
-        g.setGradientFill(l); g.fillRect(area.withWidth(e));
-        juce::ColourGradient b(Colour(0x00000000), 0, area.getBottom() - e, Colour(0x26000000), 0, area.getBottom(), false);
-        g.setGradientFill(b); g.fillRect(area.withTop(area.getBottom() - e));
-    }
+    /* daylight from a window up and to the left: the face a touch brighter there, a touch darker at the far corner -
+       no spot, no glow; the reflections are the coat's own */
+    juce::ColourGradient fall(Colour(0x0cfffdf6), area.getX(), area.getY(), Colour(0x2a000000), area.getRight(), area.getBottom(), false);
+    fall.addColour(0.45, Colour(0x00000000));
+    g.setGradientFill(fall); g.fillRect(area);
+    (void)L;
 }
 
 /* ----------------------------------------------------------------------- hardware details --- */
@@ -451,14 +442,14 @@ Image jpKnob(float d, juce::uint32 seed, float scale)
     Image img(Image::ARGB, (int)(size * scale), (int)(size * scale), true);
     juce::Graphics g(img);
     g.addTransform(juce::AffineTransform::scale(scale));
-    const float c = size * 0.5f, R = d * 0.5f, Rc = R * 0.62f;
-    const float lampA = -0.8f;                                   /* (the lamp: up and to the right) */
+    const float c = size * 0.5f, R = d * 0.5f, Rc = R * 0.70f;
+    const float lampA = -0.8f;                                   /* (the light: up and to the left) */
     /* the shadow on the panel, away from the lamp */
     for (int i = 0; i < 8; i++) {
         float t = (float)i / 7.0f;
-        g.setColour(Colour::fromFloatRGBA(0, 0, 0, 0.13f * (1 - t)));
-        float rr = R + 1.0f + t * 9.0f;
-        g.fillEllipse(c - rr - 2.5f, c - rr + 3.5f, rr * 2, rr * 2);
+        g.setColour(Colour::fromFloatRGBA(0, 0, 0, 0.16f * (1 - t)));
+        float rr = R + 1.0f + t * 11.0f;
+        g.fillEllipse(c - rr + 4.0f, c - rr + 6.0f, rr * 2, rr * 2);   /* (a tall knob: its shadow long, away from the window) */
     }
     /* the skirt: its outline fluted */
     const int N = 32;
@@ -470,7 +461,7 @@ Image jpKnob(float d, juce::uint32 seed, float scale)
         else skirt.lineTo(c + std::sin(a) * r, c - std::cos(a) * r);
     }
     skirt.closeSubPath();
-    juce::ColourGradient side(Colour(0xff2c2d31), c + R * 0.6f, c - R * 0.7f, Colour(0xff040405), c - R * 0.6f, c + R * 0.8f, true);
+    juce::ColourGradient side(Colour(0xff2a2b2e), c - R * 0.6f, c - R * 0.7f, Colour(0xff040405), c + R * 0.6f, c + R * 0.8f, true);
     g.setGradientFill(side); g.fillPath(skirt);
     /* each flute's crest catches the lamp on the lamp's side */
     const float shine = 0.75f + 0.5f * rn.next();
@@ -486,23 +477,24 @@ Image jpKnob(float d, juce::uint32 seed, float scale)
     }
     /* the skirt's top face (a flat ring), the gap before the cap */
     juce::Path ring;
-    ring.addEllipse(c - R * 0.80f, c - R * 0.80f, R * 1.6f, R * 1.6f);
-    juce::ColourGradient top(Colour(0xff26272a), c + R * 0.5f, c - R * 0.6f, Colour(0xff09090a), c - R * 0.5f, c + R * 0.7f, false);
+    ring.addEllipse(c - R * 0.84f, c - R * 0.84f, R * 1.68f, R * 1.68f);
+    juce::ColourGradient top(Colour(0xff26272a), c - R * 0.5f, c - R * 0.6f, Colour(0xff09090a), c + R * 0.5f, c + R * 0.7f, false);
     g.setGradientFill(top); g.fillPath(ring);
-    g.setColour(Colour(0x30ffffff)); g.drawEllipse(c - R * 0.80f, c - R * 0.80f, R * 1.6f, R * 1.6f, 0.7f);
+    g.setColour(Colour(0x30ffffff)); g.drawEllipse(c - R * 0.84f, c - R * 0.84f, R * 1.68f, R * 1.68f, 0.7f);
     g.setColour(Colour(0xff020203)); g.fillEllipse(c - Rc - 1.6f, c - Rc - 1.0f, (Rc + 1.6f) * 2, (Rc + 1.6f) * 2);
     /* the cap: pale grey, a soft dome - lighter toward the lamp, its edge rolled */
     float tone = 0.94f + 0.08f * rn.next(), warm = rn.next() * 0.03f;
-    Colour lite = Colour::fromFloatRGBA(0.86f * tone + warm, 0.87f * tone + warm * 0.6f, 0.88f * tone, 1.0f);
-    Colour dark = Colour::fromFloatRGBA(0.50f * tone + warm, 0.52f * tone, 0.55f * tone, 1.0f);
-    juce::ColourGradient cap(lite, c + Rc * 0.35f, c - Rc * 0.45f, dark, c - Rc * 0.75f, c + Rc * 0.85f, true);
+    /* (cream, as the JP's: aged a little warmer on some) */
+    Colour lite = Colour::fromFloatRGBA(0.93f * tone, 0.89f * tone - warm * 0.3f, 0.78f * tone - warm, 1.0f);
+    Colour dark = Colour::fromFloatRGBA(0.60f * tone, 0.56f * tone, 0.46f * tone - warm, 1.0f);
+    juce::ColourGradient cap(lite, c - Rc * 0.35f, c - Rc * 0.45f, dark, c + Rc * 0.75f, c + Rc * 0.85f, true);
     g.setGradientFill(cap); g.fillEllipse(c - Rc, c - Rc, Rc * 2, Rc * 2);
-    juce::ColourGradient spec(Colour(0x90ffffff), c + Rc * 0.3f, c - Rc * 0.42f, Colour(0x00ffffff), c + Rc * 0.3f + Rc * 0.55f, c - Rc * 0.42f, true);
+    juce::ColourGradient spec(Colour(0x60fffcf0), c - Rc * 0.3f, c - Rc * 0.42f, Colour(0x00fffcf0), c - Rc * 0.3f + Rc * 0.7f, c - Rc * 0.42f, true);
     g.setGradientFill(spec); g.fillEllipse(c - Rc, c - Rc, Rc * 2, Rc * 2);
     g.setColour(Colour(0x50000000)); g.drawEllipse(c - Rc + 0.5f, c - Rc + 0.5f, Rc * 2 - 1.0f, Rc * 2 - 1.0f, 1.0f);
     g.setColour(Colour(0x60ffffff));
     {
-        juce::Path rim; rim.addCentredArc(c, c, Rc - 1.2f, Rc - 1.2f, 0, -0.2f, 1.5f, true);
+        juce::Path rim; rim.addCentredArc(c, c, Rc - 1.2f, Rc - 1.2f, 0, -1.6f, 0.2f, true);
         g.strokePath(rim, juce::PathStrokeType(0.8f));
     }
     /* use: grime in the gap, a fleck on the cap, the odd scratch in it */
@@ -588,10 +580,10 @@ void jpKey(juce::Graphics &g, juce::Rectangle<float> r, bool down, juce::uint32 
     g.setColour(Colour(0xff07090c)); g.fillRoundedRectangle(slot, rad + 2.0f);
     auto k = down ? r.reduced(1.2f).translated(0.0f, 1.0f) : r;
     /* its shadow in the slot (away from the lamp: down and to the left) */
-    if (!down) { g.setColour(Colour(0x90000000)); g.fillRoundedRectangle(k.translated(-1.2f, 2.4f), rad); }
+    if (!down) { g.setColour(Colour(0x90000000)); g.fillRoundedRectangle(k.translated(1.6f, 2.6f), rad); }
     float tone = 0.93f + 0.12f * rn.next();
     Colour top = topC.withMultipliedBrightness(tone), bot = bottomC.withMultipliedBrightness(tone);
-    juce::ColourGradient body(top, k.getRight(), k.getY(), bot, k.getX(), k.getBottom(), false);
+    juce::ColourGradient body(top, k.getX(), k.getY(), bot, k.getRight(), k.getBottom(), false);
     g.setGradientFill(body); g.fillRoundedRectangle(k, rad);
     /* the top's soft dome: lighter in the middle, the lamp's reflection a blur at the top right */
     auto face = k.reduced(3.5f, 3.0f);
@@ -599,7 +591,7 @@ void jpKey(juce::Graphics &g, juce::Rectangle<float> r, bool down, juce::uint32 
                               Colour(0x00ffffff), face.getRight(), face.getBottom(), true);
     g.setGradientFill(dome); g.fillRoundedRectangle(face, rad - 1.0f);
     g.setColour(Colour(0xfffff6ea).withAlpha(0.10f + 0.08f * rn.next()));
-    g.fillEllipse(face.getCentreX(), face.getY() + 0.5f, face.getWidth() * 0.42f, face.getHeight() * 0.36f);
+    g.fillEllipse(face.getX() + face.getWidth() * 0.08f, face.getY() + 0.5f, face.getWidth() * 0.42f, face.getHeight() * 0.36f);
     /* the edge: a hair of light along the top, dark below */
     g.setColour(Colour(0x55ffffff)); g.drawLine(k.getX() + rad, k.getY() + 0.7f, k.getRight() - rad, k.getY() + 0.7f, 0.8f);
     g.setColour(Colour(0x50000000)); g.drawRoundedRectangle(k, rad, 1.0f);
@@ -672,10 +664,10 @@ Image cap(juce::uint32 seed, float scale, float px0, float py0)
         for (int i = 0; i < 10; i++) {
             float t = (float)i / 9.0f;
             g.setColour(Colour::fromFloatRGBA(0, 0, 0, 0.085f * (1.0f - t)));
-            g.fillRoundedRectangle(juce::Rectangle<float>(CAP_CX - 19.0f - 2.5f, CAP_CY - 10.0f + 4.5f, 38.0f, 25.0f).expanded(t * 5.0f), 3.0f + t * 4.0f);
+            g.fillRoundedRectangle(juce::Rectangle<float>(CAP_CX - 19.0f + 3.0f, CAP_CY - 10.0f + 5.0f, 38.0f, 25.0f).expanded(t * 5.0f), 3.0f + t * 4.0f);
         }
         g.setColour(Colour(0x90000000));
-        g.fillRoundedRectangle(juce::Rectangle<float>(CAP_CX - 19.0f - 0.5f, CAP_CY - 10.5f + 2.0f, 38.0f, 25.0f), 3.0f);
+        g.fillRoundedRectangle(juce::Rectangle<float>(CAP_CX - 19.0f + 1.0f, CAP_CY - 10.5f + 2.2f, 38.0f, 25.0f), 3.0f);
     }
     /* the lamp seen from the cap's place, the eye (px0, py0: where it stands, in the panel's units) */
     const Light LAMP = jp_art::LAMP;

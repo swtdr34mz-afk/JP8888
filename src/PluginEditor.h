@@ -218,6 +218,7 @@ public:
     void mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &) override;
     juce::Rectangle<float> track() const { return { (float)getWidth() * 0.5f - 2.5f, 16.0f, 5.0f, (float)getHeight() - 32.0f }; }
     bool bare = false;                       /* (its cap lost long ago: the bare metal stem) */
+    float capScale = 1.0f;                   /* (the panel's faders: the JP's big caps) */
 private:
     float startV = 0;
 };
