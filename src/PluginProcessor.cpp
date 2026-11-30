@@ -1,0 +1,329 @@
+/* SPDX-License-Identifier: MPL-2.0
+ * Copyright (C) 2026 swtdr34mz (JP8888) */
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+#include <cmath>
+
+/* ------------------------------------------------------------------------------- parameters --- */
+juce::String jpValueText(int i, float v)
+{
+    char t[48];
+    jp_value_text(i, v, t, (int)sizeof t);
+    return juce::String(t);
+}
+
+/* (settings of the instrument, not of the sound: a new program keeps them) */
+static bool instrumentParam(int i) { return i >= P_INSTRUMENT; }
+
+juce::AudioProcessorValueTreeState::ParameterLayout JpProcessor::createLayout()
+{
+    juce::AudioProcessorValueTreeState::ParameterLayout layout;
+    std::vector<float> def((size_t)JP_NPARAM);
+    jp_preset_values(1, def.data());          /* (a new instance opens with the first patch after INIT) */
+    for (int i = 0; i < JP_NPARAM; i++) {
+        const jp_param_t *d = jp_param_info(i);
+        juce::ParameterID id{ d->id, 1 };
+        float dv = instrumentParam(i) ? d->def : def[(size_t)i];
+        if (d->kind == PK_CHOICE || d->kind == PK_SWITCH) {
+            juce::StringArray ch;
+            for (int k = 0; k < d->count; k++) ch.add(d->choice[k]);
+            layout.add(std::make_unique<juce::AudioParameterChoice>(id, d->name, ch, (int)std::lround(dv)));
+        } else {
+            layout.add(std::make_unique<juce::AudioParameterFloat>(
+                id, d->name, juce::NormalisableRange<float>(0.0f, 1.0f), dv,
+                juce::AudioParameterFloatAttributes().withStringFromValueFunction([i](float v, int) { return jpValueText(i, v); })));
+        }
+    }
+    return layout;
+}
+
+JpProcessor::JpProcessor()
+    : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
+      apvts(*this, nullptr, "JP8888", createLayout())
+{
+    for (int i = 0; i < JP_NPARAM; i++) {
+        params.push_back(apvts.getParameter(paramId(i)));
+        raw.push_back(apvts.getRawParameterValue(paramId(i)));
+        sent[i] = -1.0f;
+    }
+    for (auto &l : lfoShown) l.store(0);
+    for (auto &k : keyDown) k.store(false);
+    engine = jp_new(44100.0f);
+    program = 1;
+    uiScale.store(lastScale());
+    uiPalette.store(lastPalette());
+    loadUserPresets();
+    snapshotStored();
+}
+
+static juce::File settingsFile()
+{
+    return juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("JP8888").getChildFile("settings.xml");
+}
+float JpProcessor::lastScale()
+{
+    if (auto xml = juce::XmlDocument::parse(settingsFile())) return (float)juce::jlimit(0.25, 1.2, xml->getDoubleAttribute("uiScale", 1.2));
+    return 1.2f;   /* (never set: as large as the screen allows - the editor keeps it inside the screen) */
+}
+int JpProcessor::lastPalette()
+{
+    if (auto xml = juce::XmlDocument::parse(settingsFile())) return juce::jlimit(0, 1, xml->getIntAttribute("uiPalette", 0));
+    return 0;
+}
+void JpProcessor::rememberUi(float s, int palette)
+{
+    juce::XmlElement xml("JP8888SETTINGS");
+    if (auto old = juce::XmlDocument::parse(settingsFile())) xml = *old;
+    xml.setAttribute("uiScale", (double)juce::jlimit(0.25f, 1.2f, s));
+    xml.setAttribute("uiPalette", palette);
+    settingsFile().getParentDirectory().createDirectory();
+    xml.writeTo(settingsFile());
+}
+
+JpProcessor::~JpProcessor() { jp_free(engine); }
+
+bool JpProcessor::isBusesLayoutSupported(const BusesLayout &layouts) const
+{
+    auto out = layouts.getMainOutputChannelSet();
+    return out == juce::AudioChannelSet::stereo() || out == juce::AudioChannelSet::mono();
+}
+
+void JpProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
+{
+    const juce::ScopedLock sl(stateLock);
+    scratch.assign((size_t)juce::jmax(samplesPerBlock, 4096), 0.0f);
+    jp_set_rate(engine, (float)sampleRate);
+    for (int i = 0; i < JP_NPARAM; i++) sent[i] = -1.0f;
+    sendParams(true);
+}
+
+void JpProcessor::sendParams(bool all)
+{
+    for (int i = 0; i < JP_NPARAM; i++) {
+        float v = raw[(size_t)i]->load();
+        if (all || v != sent[i]) { jp_param(engine, i, v); sent[i] = v; }
+    }
+}
+
+void JpProcessor::setValue(int i, float v)
+{
+    auto *p = params[(size_t)i];
+    p->setValueNotifyingHost(p->convertTo0to1(juce::jlimit(0.0f, jp_param_max(i), v)));
+}
+
+void JpProcessor::uiNote(int note, float vel)
+{
+    const juce::SpinLock::ScopedLockType sl(uiLock);
+    if (uiEvents.size() < 128) uiEvents.push_back({ 0, note, vel });
+}
+void JpProcessor::uiWheel(float v)
+{
+    const juce::SpinLock::ScopedLockType sl(uiLock);
+    if (uiEvents.size() < 128) uiEvents.push_back({ 1, 0, v });
+}
+void JpProcessor::uiBend(float v)
+{
+    const juce::SpinLock::ScopedLockType sl(uiLock);
+    if (uiEvents.size() < 128) uiEvents.push_back({ 2, 0, v });
+}
+
+/* ------------------------------------------------------------------------------------ MIDI --- */
+void JpProcessor::handleMidi(const juce::MidiMessage &m)
+{
+    if (m.isNoteOn()) { jp_note_on(engine, m.getNoteNumber(), m.getFloatVelocity()); keyDown[m.getNoteNumber() & 127].store(true); midiActivity.store(1); }
+    else if (m.isNoteOff()) { jp_note_off(engine, m.getNoteNumber()); keyDown[m.getNoteNumber() & 127].store(false); }
+    else if (m.isPitchWheel()) { float b = (float)(m.getPitchWheelValue() - 8192) / 8192.0f; jp_bend(engine, b); bendShown.store(b); }
+    else if (m.isChannelPressure()) { float p = (float)m.getChannelPressureValue() / 127.0f; jp_pressure(engine, p); pressShown.store(p); }
+    else if (m.isController()) {
+        int cc = m.getControllerNumber(), v = m.getControllerValue();
+        if (cc == 1) { jp_modwheel(engine, (float)v / 127.0f); wheelShown.store((float)v / 127.0f); }
+        else if (cc == 64) jp_sustain(engine, v >= 64);
+        else if (cc == 74) jp_brightness(engine, (float)v / 127.0f);   /* (moves the cutoff around its knob: never holds it) */
+        else if (cc == 120 || cc == 123) { jp_all_off(engine); for (auto &k : keyDown) k.store(false); }
+    } else if (m.isAllNotesOff()) jp_all_off(engine);
+}
+
+void JpProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffer &midi)
+{
+    juce::ScopedNoDenormals noDenormals;
+    const juce::ScopedTryLock sl(stateLock);
+    int n = buffer.getNumSamples();
+    if (!sl.isLocked()) { buffer.clear(); return; }
+    sendParams(false);
+    if (panicRequest.exchange(0)) { jp_all_off(engine); for (auto &k : keyDown) k.store(false); }
+    /* the host's tempo and place (the arpeggio, the synced LFO and delay) */
+    double bpm = 0, ppq = 0; bool playing = false;
+    if (auto *ph = getPlayHead())
+        if (auto pos = ph->getPosition()) {
+            if (auto b = pos->getBpm()) bpm = *b;
+            if (auto q = pos->getPpqPosition()) ppq = *q;
+            playing = pos->getIsPlaying();
+        }
+    hostBpm = bpm;
+    jp_transport(engine, bpm, ppq, playing ? 1 : 0);
+    {
+        const juce::SpinLock::ScopedTryLockType ul(uiLock);
+        if (ul.isLocked()) {
+            for (auto &e : uiEvents) {
+                if (e.type == 0) {
+                    if (e.v > 0) { jp_note_on(engine, e.a, e.v); keyDown[e.a & 127].store(true); }
+                    else { jp_note_off(engine, e.a); keyDown[e.a & 127].store(false); }
+                } else if (e.type == 1) { jp_modwheel(engine, e.v); wheelShown.store(e.v); }
+                else { jp_bend(engine, e.v); bendShown.store(e.v); }
+            }
+            uiEvents.clear();
+        }
+    }
+    float *l = buffer.getWritePointer(0);
+    float *r = buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : nullptr;
+    if (!r) { if (scratch.size() < (size_t)n) scratch.resize((size_t)n); r = scratch.data(); }
+    int pos = 0;
+    for (const auto meta : midi) {
+        int at = juce::jlimit(0, n, meta.samplePosition);
+        if (at > pos) { jp_render(engine, l + pos, r + pos, at - pos); pos = at; }
+        handleMidi(meta.getMessage());
+    }
+    if (pos < n) jp_render(engine, l + pos, r + pos, n - pos);
+    if (buffer.getNumChannels() == 1) for (int i = 0; i < n; i++) l[i] = 0.5f * (l[i] + r[i]);
+    for (int c = 2; c < buffer.getNumChannels(); c++) buffer.clear(c, 0, n);
+    meter.store(jp_level(engine));
+    voices.store(jp_active(engine));
+    overload.store(jp_overload(engine));
+    arpStep.store(jp_arp_step(engine));
+    for (int k = 0; k < 2; k++) lfoShown[k].store(jp_lfo_now(engine, k));
+}
+
+/* -------------------------------------------------------------------------------- programs --- */
+void JpProcessor::programValues(int index, std::vector<float> &v)
+{
+    v.resize((size_t)JP_NPARAM);
+    if (index < JP_NPRESETS) jp_preset_values(index, v.data());
+    else if (index - JP_NPRESETS < (int)userPresets.size()) v = userPresets[(size_t)(index - JP_NPRESETS)].v;
+    else jp_preset_values(0, v.data());
+}
+
+void JpProcessor::setCurrentProgram(int index)
+{
+    if (index < 0 || index >= getNumPrograms()) return;
+    program = index;
+    comparing = false;
+    std::vector<float> v;
+    programValues(index, v);
+    for (int i = 0; i < JP_NPARAM; i++) {
+        if (instrumentParam(i)) continue;
+        auto *p = params[(size_t)i];
+        p->setValueNotifyingHost(p->convertTo0to1(v[(size_t)i]));
+    }
+    snapshotStored();
+    updateHostDisplay(ChangeDetails().withProgramChanged(true));
+}
+
+void JpProcessor::snapshotStored()
+{
+    stored.resize((size_t)JP_NPARAM);
+    for (int i = 0; i < JP_NPARAM; i++) stored[(size_t)i] = value(i);
+}
+
+bool JpProcessor::edited() const
+{
+    if (stored.size() != (size_t)JP_NPARAM) return false;
+    for (int i = 0; i < P_INSTRUMENT; i++) if (std::abs(value(i) - stored[(size_t)i]) > 1e-4f) return true;
+    return false;
+}
+
+void JpProcessor::toggleCompare()
+{
+    if (!comparing) {
+        edits.resize((size_t)JP_NPARAM);
+        for (int i = 0; i < JP_NPARAM; i++) edits[(size_t)i] = value(i);
+        for (int i = 0; i < P_INSTRUMENT; i++) setValue(i, stored[(size_t)i]);
+        comparing = true;
+    } else {
+        for (int i = 0; i < P_INSTRUMENT; i++) setValue(i, edits[(size_t)i]);
+        comparing = false;
+    }
+}
+
+const juce::String JpProcessor::getProgramName(int index)
+{
+    if (index >= 0 && index < JP_NPRESETS) return JP_PRESETS[index].name;
+    if (index >= JP_NPRESETS && index < getNumPrograms()) return userPresets[(size_t)(index - JP_NPRESETS)].name;
+    return {};
+}
+
+juce::File JpProcessor::presetFolder()
+{
+    return juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("JP8888").getChildFile("Patches");
+}
+
+void JpProcessor::loadUserPresets()
+{
+    userPresets.clear();
+    auto files = presetFolder().findChildFiles(juce::File::findFiles, false, "*.jp8888");
+    files.sort();
+    std::vector<float> def((size_t)JP_NPARAM);
+    jp_preset_values(0, def.data());
+    for (auto &f : files)
+        if (auto xml = juce::XmlDocument::parse(f)) {
+            if (!xml->hasTagName("JP8888PATCH")) continue;
+            UserPreset u;
+            u.name = xml->getStringAttribute("name", f.getFileNameWithoutExtension());
+            u.v.resize((size_t)JP_NPARAM);
+            /* (by the parameters' ids: a later version's new parameters take INIT's values) */
+            for (int i = 0; i < JP_NPARAM; i++)
+                u.v[(size_t)i] = juce::jlimit(0.0f, jp_param_max(i), (float)xml->getDoubleAttribute(jp_param_info(i)->id, def[(size_t)i]));
+            userPresets.push_back(std::move(u));
+        }
+}
+
+int JpProcessor::savePreset(const juce::String &name)
+{
+    auto clean = name.trim().substring(0, 16);
+    if (clean.isEmpty()) return -1;
+    juce::XmlElement xml("JP8888PATCH");
+    xml.setAttribute("name", clean);
+    xml.setAttribute("version", 1);
+    for (int i = 0; i < P_INSTRUMENT; i++) xml.setAttribute(jp_param_info(i)->id, (double)value(i));
+    auto folder = presetFolder();
+    folder.createDirectory();
+    if (!xml.writeTo(folder.getChildFile(juce::File::createLegalFileName(clean) + ".jp8888"))) return -1;
+    loadUserPresets();
+    for (size_t i = 0; i < userPresets.size(); i++)
+        if (userPresets[i].name == clean) {
+            program = JP_NPRESETS + (int)i;
+            comparing = false;
+            snapshotStored();
+            updateHostDisplay(ChangeDetails().withProgramChanged(true));
+            return program;
+        }
+    return -1;
+}
+
+/* ----------------------------------------------------------------------------------- state --- */
+void JpProcessor::getStateInformation(juce::MemoryBlock &dest)
+{
+    auto state = apvts.copyState();
+    std::unique_ptr<juce::XmlElement> xml(state.createXml());
+    xml->setAttribute("program", program);
+    xml->setAttribute("uiScale", (double)uiScale.load());
+    xml->setAttribute("uiPalette", uiPalette.load());
+    copyXmlToBinary(*xml, dest);
+}
+
+void JpProcessor::setStateInformation(const void *data, int size)
+{
+    std::unique_ptr<juce::XmlElement> xml(getXmlFromBinary(data, size));
+    if (!xml || !xml->hasTagName(apvts.state.getType())) return;
+    program = juce::jlimit(0, getNumPrograms() - 1, xml->getIntAttribute("program", 1));
+    uiScale.store((float)juce::jlimit(0.25, 1.2, xml->getDoubleAttribute("uiScale", (double)lastScale())));
+    uiPalette.store(juce::jlimit(0, 1, xml->getIntAttribute("uiPalette", lastPalette())));
+    apvts.replaceState(juce::ValueTree::fromXml(*xml));
+    comparing = false;
+    std::vector<float> v;
+    programValues(program, v);
+    stored = v;
+}
+
+juce::AudioProcessorEditor *JpProcessor::createEditor() { return new JpEditor(*this); }
+
+juce::AudioProcessor *JUCE_CALLTYPE createPluginFilter() { return new JpProcessor(); }

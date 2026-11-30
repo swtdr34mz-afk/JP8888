@@ -1,0 +1,97 @@
+/* SPDX-License-Identifier: MPL-2.0
+ * Copyright (C) 2026 swtdr34mz (JP8888) */
+/* JP8888 as a plugin (VST3; AU on the Mac; LV2 on Linux) and a standalone app: the engine (dsp/jp.h), its
+ * parameters for the host (automation, MIDI learn through the host, saved with the project), the factory patches as
+ * the host's programs, MIDI in, the host's tempo, the user's own patches, COMPARE. */
+#pragma once
+#include <juce_audio_utils/juce_audio_utils.h>
+#include <atomic>
+#include "jp.h"
+#include "presets.h"
+
+class JpProcessor : public juce::AudioProcessor
+{
+public:
+    JpProcessor();
+    ~JpProcessor() override;
+
+    void prepareToPlay(double sampleRate, int samplesPerBlock) override;
+    void releaseResources() override {}
+    bool isBusesLayoutSupported(const BusesLayout &layouts) const override;
+    void processBlock(juce::AudioBuffer<float> &, juce::MidiBuffer &) override;
+
+    juce::AudioProcessorEditor *createEditor() override;
+    bool hasEditor() const override { return true; }
+
+    const juce::String getName() const override { return "JP8888"; }
+    bool acceptsMidi() const override { return true; }
+    bool producesMidi() const override { return false; }
+    bool isMidiEffect() const override { return false; }
+    double getTailLengthSeconds() const override { return 12.0; }
+
+    int getNumPrograms() override { return JP_NPRESETS + (int)userPresets.size(); }
+    int getCurrentProgram() override { return program; }
+    void setCurrentProgram(int index) override;
+    const juce::String getProgramName(int index) override;
+    void changeProgramName(int, const juce::String &) override {}
+
+    void getStateInformation(juce::MemoryBlock &destData) override;
+    void setStateInformation(const void *data, int sizeInBytes) override;
+
+    /* the user's own patches: files in Documents/JP8888/Patches, after the factory ones */
+    struct UserPreset { juce::String name; std::vector<float> v; };
+    std::vector<UserPreset> userPresets;
+    static juce::File presetFolder();
+    void loadUserPresets();
+    int savePreset(const juce::String &name);
+    void programValues(int index, std::vector<float> &v);
+    /* COMPARE: the program as it was stored, against the one being edited */
+    bool comparing = false;
+    void toggleCompare();
+    bool edited() const;
+
+    juce::AudioProcessorValueTreeState apvts;
+    static juce::String paramId(int i) { return jp_param_info(i)->id; }
+    juce::RangedAudioParameter *param(int i) const { return params[(size_t)i]; }
+    float value(int i) const { auto *p = params[(size_t)i]; return p->convertFrom0to1(p->getValue()); }
+    void setValue(int i, float v);
+
+    std::atomic<int> panicRequest{0};
+    std::atomic<float> uiScale{0.5f};          /* the window's size, saved with the project (and as the next one's) */
+    std::atomic<int> uiPalette{0};             /* the fader page instead of the panel */
+    static float lastScale();
+    static int lastPalette();
+    static void rememberUi(float s, int palette);
+
+    /* the editor's own playing (its keys, its wheels): queued, played in the next block */
+    void uiNote(int note, float vel);           /* vel 0: off */
+    void uiWheel(float v);
+    void uiBend(float v);
+    std::atomic<float> wheelShown{0.0f}, bendShown{0.0f}, pressShown{0.0f};
+
+    /* for the panel (written each block) */
+    std::atomic<float> meter{0.0f};
+    std::atomic<int> voices{0}, overload{0}, arpStep{-1};
+    std::atomic<float> lfoShown[2];
+    std::atomic<int> midiActivity{0};
+    std::atomic<bool> keyDown[128];
+    double hostBpm = 0;
+
+private:
+    jp_t *engine = nullptr;
+    std::vector<juce::RangedAudioParameter *> params;
+    std::vector<std::atomic<float> *> raw;
+    float sent[JP_NPARAM];
+    std::vector<float> scratch, stored, edits;
+    int program = 1;
+    juce::CriticalSection stateLock;
+    juce::SpinLock uiLock;
+    struct UiEvent { int type, a; float v; };
+    std::vector<UiEvent> uiEvents;
+    static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
+    void handleMidi(const juce::MidiMessage &m);
+    void sendParams(bool all);
+    void snapshotStored();
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(JpProcessor)
+};

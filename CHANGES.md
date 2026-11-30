@@ -1,0 +1,18 @@
+# Changes
+
+## 0.1.0
+
+The first JP8888: a synth in the spirit of the Roland JP-8080.
+
+- OSC 1 with SUPER SAW, TRI MOD, NOISE, FEEDBACK OSC, SQUARE, SAW and TRIANGLE (CTRL 1 / CTRL 2 for each); OSC 2 with
+  square, saw, triangle and noise, RANGE, FINE, SYNC; RING, X-MOD, BALANCE, a pitch envelope, OSC SHIFT.
+- Filter HPF / BPF / LPF at -12 or -24 dB with its own envelope; amp with its envelope; LFO 1 (tri, saw, square, S&H,
+  fade, tempo sync) and LFO 2 (to pitch, filter, amp).
+- MONO, LEGATO, UNISON, PORTAMENTO; up to 16 voices (10 by default, as on the JP-8080).
+- Arpeggio: up, down, up & down, random, as played over 1-4 octaves, 16 beat patterns, host tempo or its own, HOLD.
+- Effects: tone (bass, treble), the 13 multi-fx (super chorus, flanger, phasing, twisting, freeze phase, distortion),
+  delay (panning and mono, synced or free).
+- 46 factory patches: leads, pads, basses, poly, arpeggios, effects.
+- Laid out like the JP-8080's front (envelopes, cutoff and resonance on faders) in lavender-blue satin and matt black, with the JP-8080's knobs (fluted skirt, cream cap, printed scales) and big fader caps; the display with the VALUE dial, section zoom (click a section's name), the fader page
+  (FADERS), MIDI learn with a right-click, CC 74 moves the cutoff around its knob, the window's size kept.
+- Windows (VST3), Mac (VST3, AU, app; with the installer) and Linux (VST3, LV2, app).
