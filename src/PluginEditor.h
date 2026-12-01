@@ -127,6 +127,7 @@ public:
     juce::StringArray names;
     float rowH;
     static constexpr float PAD = 14.0f;      /* (room round the rows for the LEDs' glow) */
+    static constexpr float PRINT = 20.5f;    /* (the names: readable on a 1080p screen too) */
 };
 
 /* the display: two lines of twenty characters, a VFD */
@@ -170,6 +171,7 @@ private:
     Shell &shell;
     std::vector<std::unique_ptr<juce::Component>> owned;
     struct Text { juce::Point<float> at; juce::String s; float size; int just; juce::Colour c; bool bold; float kern; };
+    juce::Font panelPrint(const Text &t) const;   /* (its font: larger on the panel, fitted to its neighbours and its box) */
     std::vector<Text> texts;
     struct Frame { juce::Rectangle<float> r; int kind; };    /* 0: a section's box, 2: the display's window */
     std::vector<Frame> frames;

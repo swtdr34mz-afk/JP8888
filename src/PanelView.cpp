@@ -34,6 +34,26 @@ PanelView::PanelView(Shell &s) : vfd(s), shell(s)
     build();
     tag = juce::ImageCache::getFromMemory(BinaryData::swtdr34mztag_png, BinaryData::swtdr34mztag_pngSize);
 }
+/* the print's font: a size up, readable on a 1080p screen (the window at ~67 %); a centred name no wider than the room
+   to its neighbours on its line and to its section's box (squeezed a little, never into them) */
+juce::Font PanelView::panelPrint(const Text &t) const
+{
+    auto &F = Fonts::get();
+    auto font = (t.bold ? F.heading(t.size) : F.print(t.size * 1.2f)).withExtraKerningFactor(t.kern);
+    if (t.bold || t.just != 1) return font;
+    float room = 1.0e6f;
+    for (auto &o : texts)
+        if (&o != &t && o.just == 1 && !o.bold && std::abs(o.at.y - t.at.y) < 4.0f && std::abs(o.at.x - t.at.x) > 1.0f)
+            room = std::min(room, std::abs(o.at.x - t.at.x) - 8.0f);
+    const juce::Rectangle<float> *in = nullptr;
+    for (auto &fr : frames)
+        if (fr.kind == 0 && fr.r.contains(t.at) && (in == nullptr || fr.r.getWidth() < in->getWidth())) in = &fr.r;
+    if (in != nullptr) room = std::min(room, 2.0f * std::min(t.at.x - in->getX(), in->getRight() - t.at.x) - 8.0f);
+    const float w = juce::GlyphArrangement::getStringWidth(font, t.s);
+    if (w > room && room > 10.0f) font = font.withHorizontalScale(juce::jmax(0.65f, room / w));
+    return font;
+}
+
 PanelView::~PanelView()
 {
     abortUpgrade.store(true);
@@ -93,7 +113,7 @@ PFader *PanelView::fader(int p, const juce::String &label, float x, float y, flo
 /* a group's name over its controls, a line each side of it (as the JP prints TONE CONTROL, DELAY) */
 void PanelView::group(const juce::String &name, float x0, float x1, float y)
 {
-    auto f = Fonts::get().print(17.0f).withExtraKerningFactor(0.08f);
+    auto f = Fonts::get().print(17.0f * 1.2f).withExtraKerningFactor(0.08f);   /* (as panelPrint draws it) */
     float w = juce::GlyphArrangement::getStringWidth(f, name), cx = (x0 + x1) * 0.5f;
     texts.push_back({ { cx, y }, name, 17.0f, 1, GROUP, false, 0.08f });
     float ly = y - 6.0f;
@@ -359,7 +379,7 @@ std::vector<PanelView::Box> PanelView::boxes() const
     std::vector<Box> v;
     auto &F = Fonts::get();
     for (auto &t : texts) {
-        auto font = (t.bold ? F.heading(t.size) : F.print(t.size)).withExtraKerningFactor(t.kern);
+        auto font = panelPrint(t);
         float w = juce::GlyphArrangement::getStringWidth(font, t.s);
         float x = t.just == 1 ? t.at.x - w * 0.5f : t.just == 2 ? t.at.x - w : t.at.x;
         v.push_back({ { x, t.at.y - font.getAscent() * 0.78f, w, font.getAscent() * 0.78f + font.getDescent() * 0.6f }, "print '" + t.s + "'", 0 });
@@ -370,7 +390,7 @@ std::vector<PanelView::Box> PanelView::boxes() const
             float r = k->diameter * 0.5f + 16.0f;
             v.push_back({ { ctr.x - r, ctr.y - r, r * 2, r * 2 }, "knob " + k->label, 1 });
         } else if (auto *l = dynamic_cast<LedList *>(c)) {
-            auto f = Fonts::get().print(18.0f);
+            auto f = Fonts::get().print(LedList::PRINT);
             float w = 0;
             for (auto &n : l->names) w = juce::jmax(w, juce::GlyphArrangement::getStringWidth(f, n));
             auto b = l->getBounds().toFloat().reduced(0.0f, LedList::PAD);
@@ -508,7 +528,7 @@ void PanelView::paintFace(juce::Graphics &g, const juce::Image &coat, juce::Rect
     }
     /* the print: white ink on the lacquer, a hair of shadow */
     for (auto &t : texts) {
-        auto font = (t.bold ? F.heading(t.size) : F.print(t.size)).withExtraKerningFactor(t.kern);
+        auto font = panelPrint(t);
         float w = juce::GlyphArrangement::getStringWidth(font, t.s);
         float x = t.just == 1 ? t.at.x - w * 0.5f : t.just == 2 ? t.at.x - w : t.at.x;
         g.setFont(font);
