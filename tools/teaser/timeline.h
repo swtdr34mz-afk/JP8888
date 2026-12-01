@@ -25,7 +25,7 @@ static const tl_seg_t TL_SEGS[TL_NSEG] = {
     { 0.0, 2 * TL_BAR, "Noise Sweep", { 0, -10, 2400 }, { 260, 120, 1880 }, "1998.", "the year trance found its sound" },
     { 2 * TL_BAR, 4 * TL_BAR, "Super Saw Pad", { 330, 230, 820 }, { 250, 190, 760 }, "SUPER SAW", "seven detuned saws in one oscillator" },
     { 4 * TL_BAR, 7 * TL_BAR, "Arp Trance", { 760, 450, 1560 }, { 810, 486, 1500 }, "ARPEGGIATOR", "16 beat patterns, locked to your DAW", 1 },
-    { 7 * TL_BAR, 9 * TL_BAR, "Acid 8080", { 1270, 240, 740 }, { 1220, 200, 820 }, "THE FILTER", "-24 dB, resonance that sings, on faders" },
+    { 7 * TL_BAR, 9 * TL_BAR, "Acid 8888", { 1270, 240, 740 }, { 1220, 200, 820 }, "THE FILTER", "-24 dB, resonance that sings, on faders" },
     { 9 * TL_BAR, 11 * TL_BAR, "Feedback Scream", { 120, 250, 1300 }, { 230, 300, 1180 }, "FEEDBACK OSC", "x-mod, ring, sync - the JP's wild side", 2 },
     { 11 * TL_BAR, 15 * TL_BAR, "Trance Lead 99", { 0, -10, 2400 }, { 320, 170, 1760 }, "PLAY IT LIKE 1999", "every knob, every fader - right there" },
     { 15 * TL_BAR, TL_LEN, "Trance Lead 99", { 0, -10, 2400 }, { 0, -10, 2400 }, "", "" },
