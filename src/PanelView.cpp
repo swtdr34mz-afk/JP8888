@@ -190,8 +190,8 @@ void PanelView::build()
     /* ================================================================ row 1: the name, EFFECTS */
     {
         float y = R1;
-        text(X0 + 14, y + 120, "JP8888", 82.0f, BRAND, 0, true, 0.04f);
-        text(X0 + 18, y + 162, "ANALOG MODELING SYNTHESIZER", 17.0f, BRAND2, 0, false, 0.12f);
+        text(X0 + 14, y + 120, "ACHTACHT", 82.0f, BRAND, 0, true, 0.04f);
+        text(X0 + 18, y + 162, "VIRTUAL ANALOG SYNTHESIZER", 17.0f, BRAND2, 0, false, 0.12f);
         text(X0 + 18, y + 200, "swtdr34mz", 21.0f, SUB, 0, true, 0.06f);
         float x = X0 + 478;
         section({ x, y, X1 - x, H1 }, "EFFECTS");

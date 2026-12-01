@@ -115,10 +115,10 @@ int main(int argc, char **argv)
                     float lift = (1.0f - a) * 30.0f;
                     g.setFont(big);
                     g.setColour(jp_theme::TITLE.withAlpha(a));
-                    g.drawText("JP8888", juce::Rectangle<float>(0, 300 + lift, (float)OW, 260), juce::Justification::centred);
+                    g.drawText("ACHTACHT", juce::Rectangle<float>(0, 300 + lift, (float)OW, 260), juce::Justification::centred);
                     g.setFont(F.print(40.0f).withExtraKerningFactor(0.12f));
                     g.setColour(juce::Colours::white.withAlpha(a));
-                    g.drawText("IN THE SPIRIT OF THE JP-8080", juce::Rectangle<float>(0, 575 + lift, (float)OW, 60), juce::Justification::centred);
+                    g.drawText("SUPER SAWS, LAVENDER NIGHTS", juce::Rectangle<float>(0, 575 + lift, (float)OW, 60), juce::Justification::centred);
                     float b = (float)tl_ease((t - s.t0 - 0.9) / 0.6);
                     g.setFont(F.print(32.0f).withExtraKerningFactor(0.06f));
                     g.setColour(juce::Colour(0xffd9d6cc).withAlpha(b));

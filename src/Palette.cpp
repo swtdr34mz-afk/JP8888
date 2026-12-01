@@ -303,8 +303,8 @@ void Palette::paint(juce::Graphics &g)
             auto r = head;
             auto hf = Fonts::get().heading(58.0f).withExtraKerningFactor(0.04f);
             b.setFont(hf);
-            b.setColour(Colour(0x50000000)); b.drawSingleLineText("JP8888", (int)(r.getX() + 14.6f), (int)(r.getCentreY() + 14.8f));
-            b.setColour(jp_theme::BRAND); b.drawSingleLineText("JP8888", (int)(r.getX() + 14), (int)(r.getCentreY() + 14));
+            b.setColour(Colour(0x50000000)); b.drawSingleLineText("ACHTACHT", (int)(r.getX() + 14.6f), (int)(r.getCentreY() + 14.8f));
+            b.setColour(jp_theme::BRAND); b.drawSingleLineText("ACHTACHT", (int)(r.getX() + 14), (int)(r.getCentreY() + 14));
             auto pf = Fonts::get().print(19.0f);
             b.setFont(pf);
             b.setColour(C_INK.withAlpha(0.85f));

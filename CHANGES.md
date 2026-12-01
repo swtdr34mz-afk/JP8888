@@ -1,5 +1,10 @@
 # Changes
 
+## 0.2.0
+<!-- no-announce -->
+- JP8888 is now called ACHTACHT. Same synth, same sounds - your projects and patches load as before. When you update, delete the old JP8888 plugin file, otherwise it shows up twice.
+- The line under the name now reads VIRTUAL ANALOG SYNTHESIZER.
+
 ## 0.1.2
 <!-- no-announce -->
 - Some presets have new names (same sounds): Hoover 8888, Acid 8888, Reese 8888, Brass 8888.
