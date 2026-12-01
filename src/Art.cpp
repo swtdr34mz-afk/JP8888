@@ -429,7 +429,7 @@ Image knob(float d, juce::uint32 seed, float scale)
     return img;
 }
 
-/* the JP-8080's knob: a black skirt with flutes all round, a pale grey cap on top (a soft dome, the lamp in it), the
+/* the knob: a black skirt with flutes all round, an aluminium cap on top (a soft dome, the lamp in it), the
    gap between them dark; each one a shade different - the cap a little lighter or yellower, a little grime in the gap,
    the flutes rubbed shiny on some. The pointer (white on the skirt, black on the cap) is drawn as it turns. */
 Image jpKnob(float d, juce::uint32 seed, float scale)
@@ -484,9 +484,9 @@ Image jpKnob(float d, juce::uint32 seed, float scale)
     g.setColour(Colour(0xff020203)); g.fillEllipse(c - Rc - 1.6f, c - Rc - 1.0f, (Rc + 1.6f) * 2, (Rc + 1.6f) * 2);
     /* the cap: pale grey, a soft dome - lighter toward the lamp, its edge rolled */
     float tone = 0.94f + 0.08f * rn.next(), warm = rn.next() * 0.03f;
-    /* (cream, as the JP's: aged a little warmer on some) */
-    Colour lite = Colour::fromFloatRGBA(0.93f * tone, 0.89f * tone - warm * 0.3f, 0.78f * tone - warm, 1.0f);
-    Colour dark = Colour::fromFloatRGBA(0.60f * tone, 0.56f * tone, 0.46f * tone - warm, 1.0f);
+    /* (brushed aluminium: a little warmer on some, as metal ages) */
+    Colour lite = Colour::fromFloatRGBA(0.84f * tone, 0.85f * tone - warm * 0.3f, 0.86f * tone - warm, 1.0f);
+    Colour dark = Colour::fromFloatRGBA(0.40f * tone, 0.42f * tone, 0.44f * tone - warm, 1.0f);
     juce::ColourGradient cap(lite, c - Rc * 0.35f, c - Rc * 0.45f, dark, c + Rc * 0.75f, c + Rc * 0.85f, true);
     g.setGradientFill(cap); g.fillEllipse(c - Rc, c - Rc, Rc * 2, Rc * 2);
     juce::ColourGradient spec(Colour(0x60fffcf0), c - Rc * 0.3f, c - Rc * 0.42f, Colour(0x00fffcf0), c - Rc * 0.3f + Rc * 0.7f, c - Rc * 0.42f, true);
