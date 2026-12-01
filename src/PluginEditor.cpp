@@ -226,7 +226,7 @@ void Button::mouseUp(const juce::MouseEvent &) { down = false; repaint(); }
 void LedList::paint(juce::Graphics &g)
 {
     int sel = (int)std::lround(value());
-    auto f = Fonts::get().print(18.0f);
+    auto f = Fonts::get().print(PRINT);
     g.setFont(f);
     for (int i = 0; i < names.size(); i++) {
         float y = PAD + rowH * 0.5f + rowH * (float)i;

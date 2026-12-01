@@ -1,5 +1,8 @@
 # Changes
 
+## 0.1.1
+- Larger print on the panel and in the LED lists, easier to read, also on a 1080p screen; long names get a little narrower instead of running into their neighbours.
+
 ## 0.1.0
 
 The first JP8888: a synth in the spirit of the Roland JP-8080.
