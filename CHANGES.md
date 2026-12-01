@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.2
+<!-- no-announce -->
+- Some presets have new names (same sounds): Hoover 8888, Acid 8888, Reese 8888, Brass 8888.
+
 ## 0.1.1
 - Larger print on the panel and in the LED lists, easier to read, also on a 1080p screen; long names get a little narrower instead of running into their neighbours.
 
