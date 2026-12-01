@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.0
+<!-- no-announce -->
+- New look: a deep green body, brass print, brushed aluminium knob caps and a cyan display.
+
 ## 0.2.0
 <!-- no-announce -->
 - JP8888 is now called ACHTACHT. Same synth, same sounds - your projects and patches load as before. When you update, delete the old JP8888 plugin file, otherwise it shows up twice.

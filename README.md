@@ -4,8 +4,8 @@
 
 A polyphonic synthesizer by **swtdr34mz**, in the spirit of the Roland JP-8080 – the
 SUPER SAW, the FEEDBACK OSC, TRI MOD, the thirteen multi-effects and the arpeggio with its beat patterns, laid out
-like the JP-8080's rack front (envelopes, cutoff and resonance on faders) in lavender-blue satin and matt black, with the
-JP's own knobs (fluted black skirt, cream cap) - a knob, fader or key for every function.
+as a rack front (envelopes, cutoff and resonance on faders) in deep green satin and matt black, with brass print and
+aluminium-capped knobs - a knob, fader or key for every function.
 VST3 for Windows, VST3 / AU / Standalone for the Mac (with an installer), VST3 / LV2 / Standalone for Linux.
 
 ![ACHTACHT](docs/panel.jpg)
