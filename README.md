@@ -1,12 +1,14 @@
-# JP8888
+# ACHTACHT
 
-A polyphonic synthesizer by **swtdr34mz**, in the spirit of the Roland JP-8080 and its "Analog Modeling" – the
+**Bis Version 0.1 hieß ACHTACHT „JP8888“.** Beim Update die alte `JP8888.vst3` (Mac: auch `JP8888.component`, `JP8888.app`) löschen, sonst steht das Plugin zweimal in der Liste. Eigene Patches und Einstellungen werden beim ersten Start von `Dokumente/JP8888` nach `Dokumente/ACHTACHT` übernommen; alte Projekte laden wie gewohnt.
+
+A polyphonic synthesizer by **swtdr34mz**, in the spirit of the Roland JP-8080 – the
 SUPER SAW, the FEEDBACK OSC, TRI MOD, the thirteen multi-effects and the arpeggio with its beat patterns, laid out
 like the JP-8080's rack front (envelopes, cutoff and resonance on faders) in lavender-blue satin and matt black, with the
 JP's own knobs (fluted black skirt, cream cap) - a knob, fader or key for every function.
 VST3 for Windows, VST3 / AU / Standalone for the Mac (with an installer), VST3 / LV2 / Standalone for Linux.
 
-![JP8888](docs/panel.jpg)
+![ACHTACHT](docs/panel.jpg)
 
 ## Klang
 
@@ -36,7 +38,7 @@ VST3 for Windows, VST3 / AU / Standalone for the Mac (with an installer), VST3 /
 - **Display:** zeigt den zuletzt bewegten Parameter mit Wert – bei CTRL 1 / 2 auch, was der Regler bei dieser Wellenform
   tut. Klick aufs Display: Patch-Liste; Mausrad: nächster Patch.
 - **VALUE:** stellt den zuletzt bewegten Parameter in Schritten (z. B. die Tempo-Teilung von LFO / Delay), sonst den
-  Patch. **dec / inc:** Patch zurück / vor, **write:** speichern (Dokumente/JP8888/Patches), **compare:**
+  Patch. **dec / inc:** Patch zurück / vor, **write:** speichern (Dokumente/ACHTACHT/Patches), **compare:**
   gespeicherte Fassung gegen die bearbeitete.
 - **Section-Zoom:** Auf den Namen einer Sektion klicken (eine Lupe erscheint) – sie kommt groß und scharf nach vorn.
   Zurück: das X, ESC, ein Klick daneben oder nochmal auf den Namen.
@@ -46,22 +48,22 @@ VST3 for Windows, VST3 / AU / Standalone for the Mac (with an installer), VST3 /
 - **FADERS** (im PATCH-Feld) schaltet auf die Fader-Seite um – wie bei JD-NEIN, SCHULTZ und SUPERLOVA, in derselben
   Fenstergröße: alle Parameter auf einmal, ohne Auswahl. **PANEL** schaltet zurück.
 
-![JP8888 mit Fadern](docs/panel-faders.jpg)
+![ACHTACHT mit Fadern](docs/panel-faders.jpg)
 
 - Die Fenstergröße (an der Ecke ziehen) merkt sich das Plugin – im Projekt und für die nächste Instanz.
 
 ## Download
 
-[Releases](https://github.com/swtdr34mz-afk/JP8888/releases) → the newest → **JP8888-<Version>-Windows.zip**,
-**JP8888-<Version>-macOS.pkg** (installer) / **…-macOS.zip** or **…-Linux.tar.gz**.
+[Releases](https://github.com/swtdr34mz-afk/ACHTACHT/releases) → the newest → **ACHTACHT-<Version>-Windows.zip**,
+**ACHTACHT-<Version>-macOS.pkg** (installer) / **…-macOS.zip** or **…-Linux.tar.gz**.
 
 ## Installieren
 
-- **Windows:** Zip entpacken, den Ordner `JP8888.vst3` nach `C:\Program Files\Common Files\VST3\` kopieren, in der
+- **Windows:** Zip entpacken, den Ordner `ACHTACHT.vst3` nach `C:\Program Files\Common Files\VST3\` kopieren, in der
   DAW die Plugins neu einlesen. Hersteller: swtdr34mz.
-- **Mac:** `JP8888-<Version>-macOS.pkg` doppelklicken – VST3, AU und App landen in den richtigen Ordnern, kein Terminal nötig.
+- **Mac:** `ACHTACHT-<Version>-macOS.pkg` doppelklicken – VST3, AU und App landen in den richtigen Ordnern, kein Terminal nötig.
   Beim ersten Mal: Systemeinstellungen → Datenschutz & Sicherheit → *Trotzdem öffnen*.
-- **Linux:** `tar xzf JP8888-<Version>-Linux.tar.gz`; `JP8888.vst3` nach `~/.vst3/`, `JP8888.lv2` nach `~/.lv2/`. `JP8888` ist
+- **Linux:** `tar xzf ACHTACHT-<Version>-Linux.tar.gz`; `ACHTACHT.vst3` nach `~/.vst3/`, `ACHTACHT.lv2` nach `~/.lv2/`. `ACHTACHT` ist
   die Standalone-App.
 
 ## Building
@@ -76,4 +78,4 @@ The factory patches are written in `tools/make_presets.py` (`python3 tools/make_
 `tools/calibrate.sh` evens out their levels). `tools/render` draws the panel without a DAW and checks it
 (`jp_ui_test`: nothing on the panel in another's way).
 
-JP-8080 is a trademark of Roland Corporation; JP8888 is an independent instrument, not affiliated with Roland.
+JP-8080 is a trademark of Roland Corporation; ACHTACHT is an independent instrument, unofficial and not affiliated with Roland.

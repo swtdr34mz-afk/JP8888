@@ -1,4 +1,4 @@
-# Builds JP8888 for Windows (VST3), the Mac (VST3, AU, Standalone; Apple Silicon and Intel) and Linux (VST3, LV2,
+# Builds ACHTACHT for Windows (VST3), the Mac (VST3, AU, Standalone; Apple Silicon and Intel) and Linux (VST3, LV2,
 # Standalone) on every push, checks it with pluginval, runs the engine's tests and renders the panel.
 # The zips are under the run's "Artifacts"; a tag v* (or a release published on GitHub) also puts them in its release.
 # Mac runners are scarce (a few at a time for the whole account): the Mac builds only on a release (tag, release,
@@ -40,7 +40,7 @@ jobs:
           ./demo
       - uses: actions/upload-artifact@v4
         with:
-          name: JP8888-demo-sounds
+          name: ACHTACHT-demo-sounds
           path: tests/out/*.wav
 
   # the panel as pictures (tools/render): the look, checked without a DAW
@@ -64,7 +64,7 @@ jobs:
           xvfb-run -a build-render/jp_ui_test_artefacts/Release/jp_ui_test || build-render/jp_ui_test_artefacts/Release/jp_ui_test
       - uses: actions/upload-artifact@v4
         with:
-          name: JP8888-panel
+          name: ACHTACHT-panel
           path: shots/*.png
 
   build:
@@ -97,7 +97,7 @@ jobs:
             try { Invoke-WebRequest -Uri https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip -OutFile pluginval.zip; Expand-Archive pluginval.zip -DestinationPath pluginval; break }
             catch { if ($i -eq 6) { throw }; Start-Sleep -Seconds 10 }
           }
-          $p = Start-Process -FilePath pluginval/pluginval.exe -ArgumentList '--strictness-level','8','--timeout-ms','600000','--output-dir','pluginval-log','--validate','"build/Jp8888_artefacts/Release/VST3/JP8888.vst3"' -Wait -PassThru -NoNewWindow
+          $p = Start-Process -FilePath pluginval/pluginval.exe -ArgumentList '--strictness-level','8','--timeout-ms','600000','--output-dir','pluginval-log','--validate','"build/Jp8888_artefacts/Release/VST3/ACHTACHT.vst3"' -Wait -PassThru -NoNewWindow
           Get-ChildItem pluginval-log -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName | Select-Object -Last 60 }
           if ($p.ExitCode -ne 0) { throw "pluginval failed ($($p.ExitCode))" }
 
@@ -107,7 +107,7 @@ jobs:
         run: |
           curl -fsSL --retry 6 --retry-all-errors --retry-delay 10 -o pluginval.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Linux.zip
           unzip -q pluginval.zip
-          xvfb-run -a ./pluginval --strictness-level 8 --timeout-ms 600000 --validate "build/Jp8888_artefacts/Release/VST3/JP8888.vst3"
+          xvfb-run -a ./pluginval --strictness-level 8 --timeout-ms 600000 --validate "build/Jp8888_artefacts/Release/VST3/ACHTACHT.vst3"
 
       - name: package (Windows)
         if: runner.os == 'Windows'
@@ -115,9 +115,9 @@ jobs:
         run: |
           $a = "build/Jp8888_artefacts/Release"
           $v = (Get-Content VERSION -First 1).Trim()
-          $o = "JP8888-$v-Windows"
+          $o = "ACHTACHT-$v-Windows"
           New-Item -ItemType Directory -Force $o | Out-Null
-          Copy-Item -Recurse "$a/VST3/JP8888.vst3" $o/
+          Copy-Item -Recurse "$a/VST3/ACHTACHT.vst3" $o/
           Copy-Item README.md $o/
           Compress-Archive -Path $o -DestinationPath "$o.zip"
 
@@ -127,7 +127,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p ~/Library/Audio/Plug-Ins/Components
-          cp -R "build/Jp8888_artefacts/Release/AU/JP8888.component" ~/Library/Audio/Plug-Ins/Components/
+          cp -R "build/Jp8888_artefacts/Release/AU/ACHTACHT.component" ~/Library/Audio/Plug-Ins/Components/
           killall -9 AudioComponentRegistrar || true
           auval -v aumu Jp88 Swtd
 
@@ -136,11 +136,11 @@ jobs:
         shell: bash
         run: |
           a="build/Jp8888_artefacts/Release"
-          o=JP8888-$(tr -d ' \r\n' < VERSION)-macOS
+          o=ACHTACHT-$(tr -d ' \r\n' < VERSION)-macOS
           mkdir -p $o
-          cp -R "$a/VST3/JP8888.vst3" "$a/AU/JP8888.component" "$a/Standalone/JP8888.app" $o/
+          cp -R "$a/VST3/ACHTACHT.vst3" "$a/AU/ACHTACHT.component" "$a/Standalone/ACHTACHT.app" $o/
           for b in $o/*.vst3 $o/*.component $o/*.app; do codesign --force --deep -s - "$b"; done
-          lipo -info "$o/JP8888.vst3/Contents/MacOS/JP8888"
+          lipo -info "$o/ACHTACHT.vst3/Contents/MacOS/ACHTACHT"
           cp README.md $o/
           ditto -c -k --sequesterRsrc --keepParent $o $o.zip
           # the installer: VST3, AU and app in their folders, no xattr step (packaging/macos/build_pkg.sh)
@@ -151,25 +151,25 @@ jobs:
         shell: bash
         run: |
           a="build/Jp8888_artefacts/Release"
-          o=JP8888-$(tr -d ' \r\n' < VERSION)-Linux
+          o=ACHTACHT-$(tr -d ' \r\n' < VERSION)-Linux
           mkdir -p $o
-          cp -R "$a/VST3/JP8888.vst3" "$a/LV2/JP8888.lv2" "$a/Standalone/JP8888" $o/
+          cp -R "$a/VST3/ACHTACHT.vst3" "$a/LV2/ACHTACHT.lv2" "$a/Standalone/ACHTACHT" $o/
           cp README.md $o/
           tar czf $o.tar.gz $o
 
       - uses: actions/upload-artifact@v4
         with:
-          name: JP8888-${{ matrix.name }}
+          name: ACHTACHT-${{ matrix.name }}
           path: |
-            JP8888-*.zip
-            JP8888-*.tar.gz
-            JP8888-*.pkg
+            ACHTACHT-*.zip
+            ACHTACHT-*.tar.gz
+            ACHTACHT-*.pkg
 
       - name: release
         if: startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'release' || github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            JP8888-*.zip
-            JP8888-*.tar.gz
-            JP8888-*.pkg
+            ACHTACHT-*.zip
+            ACHTACHT-*.tar.gz
+            ACHTACHT-*.pkg

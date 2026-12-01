@@ -56,9 +56,20 @@ JpProcessor::JpProcessor()
     snapshotStored();
 }
 
+
+/* the user's folder: Documents/ACHTACHT (until 0.1 Documents/JP8888 - its contents come along once, the old folder left as it was) */
+static juce::File userFolder()
+{
+    auto docs = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
+    auto now = docs.getChildFile("ACHTACHT"), old = docs.getChildFile("JP8888");
+    if (!now.isDirectory() && old.isDirectory())
+        old.copyDirectoryTo(now);
+    return now;
+}
+
 static juce::File settingsFile()
 {
-    return juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("JP8888").getChildFile("settings.xml");
+    return userFolder().getChildFile("settings.xml");
 }
 float JpProcessor::lastScale()
 {
@@ -253,7 +264,7 @@ const juce::String JpProcessor::getProgramName(int index)
 
 juce::File JpProcessor::presetFolder()
 {
-    return juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("JP8888").getChildFile("Patches");
+    return userFolder().getChildFile("Patches");
 }
 
 void JpProcessor::loadUserPresets()
