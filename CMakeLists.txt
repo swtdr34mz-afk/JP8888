@@ -1,4 +1,4 @@
-# ACHTACHT - the plugin (VST3; AU on the Mac; LV2 on Linux) and the standalone app, with JUCE 8.
+# YR-1998 - the plugin (VST3; AU on the Mac; LV2 on Linux) and the standalone app, with JUCE 8.
 #   cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build --config Release
 # JUCE comes from GitHub (or -DJP_JUCE_DIR=/path/to/JUCE).
 cmake_minimum_required(VERSION 3.22)
@@ -44,7 +44,7 @@ else()
 endif()
 
 juce_add_plugin(Jp8888
-    PRODUCT_NAME "ACHTACHT"
+    PRODUCT_NAME "YR-1998"
     COMPANY_NAME "swtdr34mz"
     BUNDLE_ID "com.swtdr34mz.jp8888"
     PLUGIN_MANUFACTURER_CODE Swtd
