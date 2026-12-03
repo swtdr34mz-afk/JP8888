@@ -57,13 +57,15 @@ JpProcessor::JpProcessor()
 }
 
 
-/* the user's folder: Documents/ACHTACHT (until 0.1 Documents/JP8888 - its contents come along once, the old folder left as it was) */
+/* the user's folder: Documents/YR-1998 (until 0.3 Documents/ACHTACHT, until 0.1 Documents/JP8888 - the newest old one
+ * comes along once, the old folders are left as they were) */
 static juce::File userFolder()
 {
     auto docs = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
-    auto now = docs.getChildFile("ACHTACHT"), old = docs.getChildFile("JP8888");
-    if (!now.isDirectory() && old.isDirectory())
-        old.copyDirectoryTo(now);
+    auto now = docs.getChildFile("YR-1998");
+    if (!now.isDirectory())
+        for (auto* name : { "ACHTACHT", "JP8888" })
+            if (auto old = docs.getChildFile(name); old.isDirectory()) { old.copyDirectoryTo(now); break; }
     return now;
 }
 

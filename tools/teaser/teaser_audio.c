@@ -15,7 +15,7 @@
 #define BLK 64
 
 enum { I_RISER, I_SAW, I_ARP, I_ACID, I_FB, I_LEAD, I_BASS, NI };
-static const char *const PATCH[NI] = { "Noise Sweep", "Super Saw Pad", "Arp Trance", "Acid 8888", "Feedback Scream", "Trance Lead 99", "Saw Bass" };
+static const char *const PATCH[NI] = { "Noise Sweep", "Super Saw Pad", "Arp Trance", "Acid 1998", "Feedback Scream", "Trance Lead 99", "Saw Bass" };
 static const float MIX[NI] = { 0.9f, 0.62f, 0.8f, 0.85f, 0.7f, 0.85f, 0.75f };
 static const int FEATURED[TL_NSEG] = { I_RISER, I_SAW, I_ARP, I_ACID, I_FB, I_LEAD, -1 };
 

@@ -115,7 +115,7 @@ int main(int argc, char **argv)
                     float lift = (1.0f - a) * 30.0f;
                     g.setFont(big);
                     g.setColour(jp_theme::TITLE.withAlpha(a));
-                    g.drawText("ACHTACHT", juce::Rectangle<float>(0, 300 + lift, (float)OW, 260), juce::Justification::centred);
+                    g.drawText("YR-1998", juce::Rectangle<float>(0, 300 + lift, (float)OW, 260), juce::Justification::centred);
                     g.setFont(F.print(40.0f).withExtraKerningFactor(0.12f));
                     g.setColour(juce::Colours::white.withAlpha(a));
                     g.drawText("SUPER SAWS, LAVENDER NIGHTS", juce::Rectangle<float>(0, 575 + lift, (float)OW, 60), juce::Justification::centred);

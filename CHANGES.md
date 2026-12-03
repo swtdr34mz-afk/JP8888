@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- ACHTACHT is now called YR-1998. Same synth, same sounds - your projects and patches load as before. When you update, delete the old ACHTACHT plugin file, otherwise it shows up twice.
+- Four presets have new names (same sounds): Hoover 1998, Acid 1998, Reese 1998, Brass 1998.
 
 ## 0.3.0
 <!-- no-announce -->

@@ -70,7 +70,7 @@ patch("Feedback Scream", "LEAD", o1("Feedback Osc", 104, 26), flt(cut=86, res=40
       mfx("Distortion", 34), dly(34, sync="1/4", fb=38), lfo1(rate=74, fade=60), mix(plfo=10))
 patch("Square Lead", "LEAD", o1("Square", 30, 40), o2("Square", range=-12), mix(bal=0), flt(cut=96, res=18, env=14, d=58, s=90),
       amp(r=34), lfo1(rate=50), dly(36, sync="1/8.", fb=40))
-patch("Hoover 8888", "LEAD", o1("Super Saw", 112, 127), o2("Saw", range=-12, fine=8), mix(bal=-12, penv=-24, pa=0, pd=58),
+patch("Hoover 1998", "LEAD", o1("Super Saw", 112, 127), o2("Saw", range=-12, fine=8), mix(bal=-12, penv=-24, pa=0, pd=58),
       flt(cut=108, res=10), amp(r=40), mono(legato=0, porta=1, time=44), uni(70), mfx("S.Chorus Fast", 58), tone(bass=6))
 patch("Tri Mod Whistle", "LEAD", o1("Tri Mod", 40, 62), flt(cut=127), amp(a=8, r=40), lfo1(rate=80, fade=70), mix(plfo=12),
       dly(40, sync="1/8.", fb=44, type="Panning R>L"))
@@ -103,12 +103,12 @@ patch("Saw Bass", "BASS", o1("Saw"), o2("Square", range=-12), mix(bal=0), flt(cu
 patch("Super Bass", "BASS", o1("Super Saw", 40, 60), mix(shift=-1), flt(cut=55, res=16, env=30, d=40, s=20, r=24), amp(r=22), mono())
 patch("Sub Square", "BASS", o1("Square", 0, 0), o2("Triangle", range=-12), mix(bal=10), flt(cut=50, res=8, env=20, d=40, s=50),
       amp(r=20), mono(porta=1, time=24))
-patch("Acid 8888", "BASS", o1("Saw"), flt(cut=30, res=100, env=46, d=36, s=0, r=24, vel=60), amp(d=60, s=110, r=16),
+patch("Acid 1998", "BASS", o1("Saw"), flt(cut=30, res=100, env=46, d=36, s=0, r=24, vel=60), amp(d=60, s=110, r=16),
       mono(porta=1, time=20), mfx("Distortion", 26), dly(26, sync="1/8.", fb=36))
 patch("Feedback Bass", "BASS", o1("Feedback Osc", 62, 0), flt(cut=45, res=26, env=36, d=46, s=24), amp(r=20), mono())
 patch("Xmod Growl", "BASS", o1("Saw"), o2("Square", range=-5), mix(bal=-20, xmod=62), flt(cut=60, res=40, lfo=20),
       lfo1(rate=58), amp(r=22), mono())
-patch("Reese 8888", "BASS", o1("Saw"), o2("Saw", fine=16), mix(bal=0, shift=-1), flt(slope="-24dB", cut=52, res=20, env=10),
+patch("Reese 1998", "BASS", o1("Saw"), o2("Saw", fine=16), mix(bal=0, shift=-1), flt(slope="-24dB", cut=52, res=20, env=10),
       amp(r=24), uni(30), mono(), mfx("S.Chorus Slow", 24))
 
 # ---------------------------------------------------------------------------------------------- POLY ---
@@ -120,7 +120,7 @@ patch("Ring Bell", "POLY", o1("Triangle"), o2("Triangle", range=19), mix(bal=30,
       amp(d=86, s=0, r=80), mfx("S.Chorus Clear", 50), dly(36, time=82, fb=44, type="Panning Long"))
 patch("E-Piano 80", "POLY", o1("Triangle", 22, 0), o2("Square", range=12, c1=40), mix(bal=-40), flt(cut=88, env=12, d=70, s=50),
       amp(d=82, s=24, r=50, vel=60), mfx("S.Chorus Slow", 60), tone(treble=6))
-patch("Brass 8888", "POLY", o1("Saw"), o2("Saw", fine=8), mix(bal=0, plfo=4), flt(cut=60, env=34, a=30, d=60, s=80, r=40),
+patch("Brass 1998", "POLY", o1("Saw"), o2("Saw", fine=8), mix(bal=0, plfo=4), flt(cut=60, env=34, a=30, d=60, s=80, r=40),
       amp(a=16, r=40), lfo1(rate=72, fade=64), mfx("S.Chorus Slow", 30))
 patch("Club Organ", "POLY", o1("Square", 0, 0), o2("Square", range=12), mix(bal=-20), flt(cut=106), amp(r=12),
       mfx("S.Chorus Fast", 70), tone(bass=6))
