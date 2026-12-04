@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 0.3.2
 - Mac installer: old copies of the plugin from before the rename (JP8888, ACHTACHT) are now removed automatically, so the AU no longer shows up twice or loads the wrong file.
 
 ## 0.3.1
