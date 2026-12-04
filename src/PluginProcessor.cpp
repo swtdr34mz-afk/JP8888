@@ -152,8 +152,9 @@ void JpProcessor::handleMidi(const juce::MidiMessage &m)
         if (cc == 1) { jp_modwheel(engine, (float)v / 127.0f); wheelShown.store((float)v / 127.0f); }
         else if (cc == 64) jp_sustain(engine, v >= 64);
         else if (cc == 74) jp_brightness(engine, (float)v / 127.0f);   /* (moves the cutoff around its knob: never holds it) */
-        else if (cc == 120 || cc == 123) { jp_all_off(engine); for (auto &k : keyDown) k.store(false); }
-    } else if (m.isAllNotesOff()) jp_all_off(engine);
+        else if (cc == 120) { jp_all_off(engine); for (auto &k : keyDown) k.store(false); }
+        else if (cc == 123) { jp_notes_off(engine); for (auto &k : keyDown) k.store(false); }
+    } else if (m.isAllNotesOff()) jp_notes_off(engine);
 }
 
 void JpProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffer &midi)

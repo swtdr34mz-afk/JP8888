@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Fix: the delay no longer cuts off when the DAW plays back recorded notes. Hosts like FL Studio send "all notes off" at stop and loop ends; that used to wipe the delay and effects. Now the notes just end like released keys and the echoes ring out.
 
 ## 0.3.3
 - The display now also shows what you turn on a MIDI controller (MIDI learn, CC) or what host automation moves: name and value, just like turning a knob with the mouse.
