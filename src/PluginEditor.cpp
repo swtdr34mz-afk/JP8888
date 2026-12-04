@@ -259,6 +259,7 @@ bool Vfd::refresh()
 {
     auto &sh = shell;
     auto &P = sh.proc;
+    sh.watch();
     juce::uint32 now = juce::Time::getMillisecondCounter();
     juce::String a, b;
     if (sh.message.isNotEmpty() && now - sh.messageAt < 1900) { a = sh.message; b = sh.message2; }
@@ -360,6 +361,23 @@ void Shell::touched(int i)
 {
     lastTouched = i; touchedAt = juce::Time::getMillisecondCounter();
     message.clear();
+}
+
+/* a parameter that moved by itself since the last look - a hardware knob, MIDI learn, automation -
+ * lands in the display like a turned knob; many at once is a patch change and is left alone */
+void Shell::watch()
+{
+    if (seen.size() != (size_t)JP_NPARAM) {
+        seen.resize((size_t)JP_NPARAM);
+        for (int i = 0; i < JP_NPARAM; i++) seen[(size_t)i] = proc.value(i);
+        return;
+    }
+    int moved = -1, count = 0;
+    for (int i = 0; i < JP_NPARAM; i++) {
+        float v = proc.value(i);
+        if (v != seen[(size_t)i]) { seen[(size_t)i] = v; moved = i; count++; }
+    }
+    if (count >= 1 && count <= 3) touched(moved);
 }
 
 /* the second line: what a knob does with the wave chosen, or where it belongs */

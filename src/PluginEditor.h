@@ -291,6 +291,9 @@ public:
     juce::uint32 messageAt = 0;
     void say(const juce::String &m, const juce::String &m2 = {}) { message = m; message2 = m2; messageAt = juce::Time::getMillisecondCounter(); }
     void touched(int index);
+    /* knobs turned outside the window (MIDI controller, host automation) show up too */
+    std::vector<float> seen;
+    void watch();
     juce::String context(int index) const;
     void showHostMenu(int param);
     void choosePatch(juce::Component *near);
