@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Mac installer: old copies of the plugin from before the rename (JP8888, ACHTACHT) are now removed automatically, so the AU no longer shows up twice or loads the wrong file.
 
 ## 0.3.1
 - ACHTACHT is now called YR-1998. Same synth, same sounds - your projects and patches load as before. When you update, delete the old ACHTACHT plugin file, otherwise it shows up twice.
