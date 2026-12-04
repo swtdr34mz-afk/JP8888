@@ -44,10 +44,31 @@ component() {
     xattr -cr "$work/root-$id/$name"
     codesign --force --deep -s "${CODESIGN_IDENTITY:--}" "$work/root-$id/$name"
 
-    # an older copy is taken away first, so no file of it stays inside the new bundle
+    # an older copy is taken away first, so no file of it stays inside the new bundle. Copies under an OLD name (after a
+    # rename, e.g. JP8888/ACHTACHT -> YR-1998) carry the same bundle ID and AU code: left in place, the host shows two
+    # entries and one of them loads the other file. So every bundle with our bundle ID goes too, in the system folder and
+    # in the user's own Library (where the older zip downloads were put).
+    local bid ext
+    bid="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$bundle/Contents/Info.plist" 2>/dev/null)"
+    ext="${name##*.}"
     cat > "$work/scripts-$id/preinstall" <<EOF
 #!/bin/sh
-[ -n "\$2" ] && [ -d "\$2/$name" ] && rm -rf "\$2/$name"
+dest="\$2"
+[ -n "\$dest" ] && [ -d "\$dest/$name" ] && rm -rf "\$dest/$name"
+bid="$bid"
+[ -n "\$bid" ] || exit 0
+u="\$(stat -f %Su /dev/console 2>/dev/null)"
+home=""
+[ -n "\$u" ] && [ "\$u" != root ] && home="\$(dscl . -read "/Users/\$u" NFSHomeDirectory 2>/dev/null | awk '{print \$2}')"
+dirs="\$dest"
+case "\$dest" in /Library/*) [ -n "\$home" ] && dirs="\$dirs \$home\$dest" ;; esac
+for d in \$dirs; do
+    for b in "\$d"/*.$ext; do
+        [ -d "\$b" ] || continue
+        [ "\$b" = "\$dest/$name" ] && continue
+        [ "\$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "\$b/Contents/Info.plist" 2>/dev/null)" = "\$bid" ] && rm -rf "\$b"
+    done
+done
 exit 0
 EOF
     # a new AU shows up in the hosts without a restart of the Mac
