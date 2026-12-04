@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 0.3.4
 - Fix: the delay no longer cuts off when the DAW plays back recorded notes. Hosts like FL Studio send "all notes off" at stop and loop ends; that used to wipe the delay and effects. Now the notes just end like released keys and the echoes ring out.
 
 ## 0.3.3
