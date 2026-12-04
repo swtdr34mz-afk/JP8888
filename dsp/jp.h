@@ -109,6 +109,7 @@ void jp_modwheel(jp_t *u, float v);
 void jp_brightness(jp_t *u, float v);              /* CC 74, 0..1: moves the cutoff around the knob (0.5: none) */
 void jp_sustain(jp_t *u, int on);
 void jp_all_off(jp_t *u);
+void jp_notes_off(jp_t *u);
 void jp_render(jp_t *u, float *l, float *r, int n);
 
 /* for the panel */
